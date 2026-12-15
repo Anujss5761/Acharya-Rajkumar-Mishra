@@ -49,7 +49,7 @@ const messages = [
 const months = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((label, i) => ({ label, sum: [6200, 9800, 7400, 12100, 15300, 8700][i] }));
 
 const base = (pathName, currentUser, extra = {}) => ({
-  ...helpers, path: pathName, query: {}, csrfToken: "test-token", flash: [], currentUser,
+  ...helpers, asset: (p) => p, path: pathName, query: {}, csrfToken: "test-token", flash: [], currentUser,
   razorpayKeyId: "rzp_live_U9viMkLgCd1GUt",
   site: { name: "Acharya Rajkumar Mishra", phone: "+91 90448 80666", whatsapp: "919044880666", email: "hello@acharyarajkumarmishra.com", city: "Kanpur, Uttar Pradesh", since: 2010 },
   ...extra

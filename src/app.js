@@ -10,6 +10,10 @@ const helpers = require("./lib/helpers");
 /**
  * Builds the Express app. `sessionStore` is injected so tests can use the memory store.
  */
+// Changes on every deploy so browsers and the app never use an old stylesheet or script.
+const ASSET_VERSION = (process.env.RENDER_GIT_COMMIT || String(Date.now())).slice(0, 10);
+const asset = (p) => `${p}?v=${ASSET_VERSION}`;
+
 function createApp({ sessionStore } = {}) {
   const app = express();
   const isProd = process.env.NODE_ENV === "production";
@@ -82,6 +86,7 @@ function createApp({ sessionStore } = {}) {
 
   app.use((req, res, next) => {
     Object.assign(res.locals, helpers, {
+      asset,
       path: req.path,
       query: req.query,
       site: {
