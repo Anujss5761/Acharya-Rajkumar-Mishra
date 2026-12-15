@@ -37,6 +37,26 @@
   boxes.forEach(function (b) { b.addEventListener("change", syncTypes); });
   syncTypes();
 
+  // Live fee: sum of the ticked types' prices (the server works it out again on submit)
+  var amount = document.getElementById("feeAmount");
+  var btn = document.getElementById("bookSubmit");
+  var note = document.getElementById("feeNote");
+  function rupees(n) { return "₹" + n.toLocaleString("en-IN"); }
+  function updateFee() {
+    var total = 0, count = 0, free = 0;
+    boxes.forEach(function (b) {
+      if (!b.checked) return;
+      count++;
+      var p = parseInt(b.getAttribute("data-price"), 10) || 0;
+      if (p > 0) total += p; else free++;
+    });
+    amount.textContent = count === 0 ? "₹0" : total > 0 ? rupees(total) + (free ? " + on request" : "") : "On request";
+    btn.textContent = total > 0 ? "Submit & continue to payment · " + rupees(total) : "Submit consultation form";
+    if (note) note.hidden = total > 0;
+  }
+  boxes.forEach(function (b) { b.addEventListener("change", updateFee); });
+  updateFee();
+
   form.addEventListener("submit", function (e) {
     syncTypes();
     if (!form.checkValidity()) {
@@ -44,7 +64,6 @@
       form.reportValidity();
       return;
     }
-    var btn = document.getElementById("bookSubmit");
     btn.disabled = true;
     btn.textContent = "Uploading… please wait";
   });

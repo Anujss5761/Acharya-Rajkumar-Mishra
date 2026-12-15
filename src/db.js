@@ -141,6 +141,16 @@ const SCHEMA = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
   `CREATE INDEX IF NOT EXISTS booking_files_booking_idx ON booking_files(booking_id)`,
+  // v2.2 – each consultation type has its own price; a booking stores what was charged per type
+  `CREATE TABLE IF NOT EXISTS consult_types (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE,
+    price INTEGER NOT NULL DEFAULT 0,
+    active BOOLEAN NOT NULL DEFAULT TRUE,
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS consult_items TEXT NOT NULL DEFAULT ''`,
   `CREATE INDEX IF NOT EXISTS bookings_user_idx ON bookings(user_id)`,
   `CREATE INDEX IF NOT EXISTS bookings_status_idx ON bookings(status)`,
   `CREATE INDEX IF NOT EXISTS payments_booking_idx ON payments(booking_id)`,

@@ -1,6 +1,6 @@
 const express = require("express");
 const { requireAdmin } = require("../middleware/auth");
-const { toId, Users, Services, Bookings, Files, Payments, Messages, Reviews, BOOKING_STATUSES } = require("../models");
+const { toId, Users, Services, ConsultTypes, Bookings, Files, Payments, Messages, Reviews, BOOKING_STATUSES } = require("../models");
 const { str, slugify } = require("../lib/helpers");
 
 const router = express.Router();
@@ -235,6 +235,74 @@ router.post("/services/:id/delete", async (req, res, next) => {
       req.flash("success", "Service deleted.");
     }
     res.redirect("/admin/services");
+  } catch (e) {
+    next(e);
+  }
+});
+
+/* ---------- Consultation types & prices ---------- */
+router.get("/consult-types", async (req, res, next) => {
+  try {
+    res.render("admin/consult-types", { title: "Consultation types & prices", types: await ConsultTypes.listAll() });
+  } catch (e) {
+    next(e);
+  }
+});
+
+const rupees = (v) => Math.max(0, Math.min(1000000, Math.round(parseFloat(v) || 0)));
+
+// Save all prices at once (one form with a row per type)
+router.post("/consult-types", async (req, res, next) => {
+  try {
+    const types = await ConsultTypes.listAll();
+    const errors = [];
+    const seen = new Set();
+    for (const ct of types) {
+      const name = str(req.body[`name_${ct._id}`], 60) || ct.name;
+      if (seen.has(name.toLowerCase())) errors.push(`"${name}" is listed twice.`);
+      seen.add(name.toLowerCase());
+    }
+    if (errors.length) {
+      req.flash("error", errors.join(" "));
+      return res.redirect("/admin/consult-types");
+    }
+    for (const ct of types) {
+      await ConsultTypes.update(ct._id, {
+        name: str(req.body[`name_${ct._id}`], 60) || ct.name,
+        price: rupees(req.body[`price_${ct._id}`]),
+        active: req.body[`active_${ct._id}`] === "on",
+        sortOrder: parseInt(req.body[`sort_${ct._id}`], 10) || 0
+      });
+    }
+    req.flash("success", "Prices saved. New bookings use these prices straight away.");
+    res.redirect("/admin/consult-types");
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post("/consult-types/new", async (req, res, next) => {
+  try {
+    const name = str(req.body.name, 60);
+    if (!name) req.flash("error", "Please enter a name for the new type.");
+    else if (await ConsultTypes.nameTaken(name)) req.flash("error", `"${name}" already exists.`);
+    else {
+      await ConsultTypes.create({ name, price: rupees(req.body.price), active: true, sortOrder: parseInt(req.body.sortOrder, 10) || 100 });
+      req.flash("success", `Added "${name}".`);
+    }
+    res.redirect("/admin/consult-types");
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post("/consult-types/:id/delete", async (req, res, next) => {
+  try {
+    const id = toId(req.params.id);
+    if (!id) return next();
+    await ConsultTypes.remove(id); // past bookings keep their own copy of names and prices
+    req.flash("success", "Type removed.");
+    res.redirect("/admin/consult-types");
   } catch (e) {
     next(e);
   }

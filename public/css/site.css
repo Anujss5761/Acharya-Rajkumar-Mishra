@@ -264,3 +264,17 @@ label .lt .hint { margin-left: 4px; }
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--saffron); }
 input[type=file] { min-height: 0; }
 @media (max-width: 640px) { .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .check-grid .pill { padding: 10px; font-size: 15px; } }
+
+/* ---------- fees ---------- */
+.pill .pill-text { flex: 1; }
+.pill .pill-price { font-weight: 600; color: var(--indigo); white-space: nowrap; font-size: 14px; }
+.fee-total { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; padding: 14px 18px; border-radius: 14px; background: var(--night); color: #fff; }
+.fee-total span { color: #cfcae6; font-weight: 500; }
+.fee-total b { font: 600 24px var(--body); color: var(--gold-l); }
+.fee-total small { display: block; color: #bdb7da; font-size: 13px; font-weight: 400; }
+.fee-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr)); gap: 8px 24px; }
+.fee-list div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.fee-list b { color: var(--indigo); }
+.breakdown { display: grid; gap: 4px; max-width: 360px; }
+.breakdown div { display: flex; justify-content: space-between; gap: 16px; }
+.breakdown .sum { border-top: 1px solid var(--line); padding-top: 4px; margin-top: 2px; font-weight: 700; }

@@ -1,6 +1,6 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
-const { Services, Reviews, Messages } = require("../models");
+const { Services, ConsultTypes, Reviews, Messages } = require("../models");
 const { str, isEmail, isPhone } = require("../lib/helpers");
 
 const router = express.Router();
@@ -8,11 +8,12 @@ const formLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHea
 
 router.get("/", async (req, res, next) => {
   try {
-    const [services, reviews] = await Promise.all([
+    const [services, reviews, fromPrice] = await Promise.all([
       Services.listActive({ featuredFirst: true, limit: 8 }),
-      Reviews.approved(6)
+      Reviews.approved(6),
+      ConsultTypes.minPrice()
     ]);
-    res.render("pages/home", { title: "Vedic Astrologer in Kanpur", services, reviews });
+    res.render("pages/home", { title: "Vedic Astrologer in Kanpur", services, reviews, fromPrice });
   } catch (e) {
     next(e);
   }
@@ -22,8 +23,9 @@ router.get("/about", (req, res) => res.render("pages/about", { title: "About Ach
 
 router.get("/services", async (req, res, next) => {
   try {
-    const services = await Services.listActive();
-    res.render("pages/services", { title: "Services & Fees", services });
+    const [services, types] = await Promise.all([Services.listActive(), ConsultTypes.listActive()]);
+    const fromPrice = Math.min(...types.map((x) => x.price).filter((p) => p > 0), Infinity);
+    res.render("pages/services", { title: "Services & Fees", services, types, fromPrice: isFinite(fromPrice) ? fromPrice : 0 });
   } catch (e) {
     next(e);
   }
@@ -33,7 +35,8 @@ router.get("/services/:slug", async (req, res, next) => {
   try {
     const service = await Services.bySlug(req.params.slug);
     if (!service) return next();
-    res.render("pages/service", { title: service.name, service });
+    const fromPrice = await ConsultTypes.minPrice();
+    res.render("pages/service", { title: service.name, service, fromPrice });
   } catch (e) {
     next(e);
   }

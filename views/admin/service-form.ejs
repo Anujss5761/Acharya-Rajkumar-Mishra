@@ -7,8 +7,8 @@
     <label>Name<input name="name" value="<%= service.name || '' %>" required maxlength="80"></label>
     <label>Web address <span class="hint">Leave blank to make it from the name</span><input name="slug" value="<%= service.slug || '' %>" maxlength="60"></label>
   </div>
-  <div class="three">
-    <label>Fee (₹) <span class="hint">0 = on request</span><input type="number" name="price" min="0" step="1" value="<%= service.price || 0 %>"></label>
+  <p class="muted small">Fees are set per consultation type in <a href="/admin/consult-types">Consultation prices</a>.</p>
+  <div class="two">
     <label>Duration (min)<input type="number" name="durationMins" min="0" step="5" value="<%= service.durationMins || 0 %>"></label>
     <label>Icon <span class="hint">One symbol</span><input name="icon" value="<%= service.icon || '' %>" maxlength="4"></label>
   </div>

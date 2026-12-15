@@ -19,12 +19,13 @@ const services = require("../src/lib/seed").DEFAULT_SERVICES.map(([name, icon, s
 const user = { _id: id(90), name: "Priya Sharma", email: "priya@example.com", phone: "+91 98765 43210", role: "user", active: true, createdAt: new Date(now - 40 * day), lastLoginAt: new Date(), birth: { dob: "1996-04-12", tob: "06:45", pob: "Lucknow, Uttar Pradesh", gender: "Female" } };
 const admin = { ...user, _id: id(91), name: "Admin", email: "admin@example.com", role: "admin" };
 const details = { name: "Priya Sharma", email: "priya@example.com", phone: "+91 98765 43210", dob: "1996-04-12", tob: "06:45", pob: "Lucknow, Uttar Pradesh, India", gender: "Female", city: "Kanpur" };
+const types = require("../src/lib/helpers").CONSULT_TYPES.map((name, i) => ({ _id: 100 + i, name, price: [1100, 1500, 2100, 1500, 800, 800, 1100, 1500, 1100, 1100, 0][i], active: true, sortOrder: i }));
 const files = [
   { _id: 1, kind: "kundli", filename: "kundli.pdf", mime: "application/pdf", size: 412000 },
   { _id: 2, kind: "leftHand", filename: "left.jpg", mime: "image/jpeg", size: 238000 },
   { _id: 3, kind: "rightHand", filename: "right.jpg", mime: "image/jpeg", size: 251000 }
 ];
-const mk = (i, s, st, ps, extra = {}) => ({ _id: id(10 + i), user, serviceName: s.name, service: s._id, price: s.price, status: st, paymentStatus: ps, details, concern: "When will my career become stable? Is a job change good this year?", preferredDate: new Date(now + 3 * day).toISOString().slice(0, 10), preferredMode: "whatsapp", consultTypes: ["Career / Job", "Finance / Money"], consultedBefore: "No", declaration: true, createdAt: new Date(now - i * day), adminNotes: "", ...extra });
+const mk = (i, s, st, ps, extra = {}) => ({ _id: id(10 + i), user, serviceName: s.name, service: s._id, price: s.price, status: st, paymentStatus: ps, details, concern: "When will my career become stable? Is a job change good this year?", preferredDate: new Date(now + 3 * day).toISOString().slice(0, 10), preferredMode: "whatsapp", consultTypes: ["Career / Job", "Finance / Money"], consultItems: [{ name: "Career / Job", price: 1500 }, { name: "Finance / Money", price: 1500 }], consultedBefore: "No", declaration: true, createdAt: new Date(now - i * day), adminNotes: "", ...extra });
 const bookings = [
   mk(0, services[0], "awaiting_payment", "unpaid"),
   mk(1, services[2], "pending", "paid"),
@@ -56,10 +57,10 @@ const base = (pathName, currentUser, extra = {}) => ({
 });
 
 const pages = {
-  "home": ["pages/home", base("/", null, { title: "Vedic Astrologer in Kanpur", services: services.slice(0, 8), reviews: reviews.slice(0, 1) })],
+  "home": ["pages/home", base("/", null, { title: "Vedic Astrologer in Kanpur", services: services.slice(0, 8), reviews: reviews.slice(0, 1), fromPrice: 800 })],
   "about": ["pages/about", base("/about", null, { title: "About Acharya ji" })],
-  "services": ["pages/services", base("/services", null, { title: "Services & Fees", services })],
-  "service": ["pages/service", base("/services/kundli-dosh", null, { title: "Kundli Dosh", service: services[0] })],
+  "services": ["pages/services", base("/services", null, { title: "Services & Fees", services, types, fromPrice: 800 })],
+  "service": ["pages/service", base("/services/kundli-dosh", null, { title: "Kundli Dosh", service: services[0], fromPrice: 800 })],
   "contact": ["pages/contact", base("/contact", null, { title: "Contact", form: {}, errors: [] })],
   "reviews": ["pages/reviews", base("/reviews", user, { title: "Reviews", reviews: reviews.slice(0, 1) })],
   "login": ["pages/login", base("/login", null, { title: "Log in", form: {}, errors: ["Incorrect email or password."] })],
@@ -69,7 +70,7 @@ const pages = {
   "account-bookings": ["account/bookings", base("/account/bookings", user, { title: "My bookings", bookings, payments })],
   "account-booking-pay": ["account/booking", base("/account/bookings/x", user, { title: bookings[0].serviceName, booking: bookings[0], payments: [payments[2]], files })],
   "account-booking": ["account/booking", base("/account/bookings/y", user, { title: bookings[2].serviceName, booking: bookings[2], payments: [payments[1]], files })],
-  "account-book": ["account/book", base("/account/book/kundli-dosh", user, { title: "Book: Kundli Dosh", service: services[0], form: { ...details, consultTypes: ["Career / Job"], preferredMode: "", saveBirth: true } })],
+  "account-book": ["account/book", base("/account/book/kundli-dosh", user, { title: "Book: Kundli Dosh", service: services[0], types, form: { ...details, consultTypes: ["Career / Job", "Health"], preferredMode: "", saveBirth: true } })],
   "account-profile": ["account/profile", base("/account/profile", user, { title: "My profile", form: { ...user, ...user.birth } })],
   "admin": ["admin/dashboard", base("/admin", admin, { title: "Dashboard", stats: { revenue: 59500, paidCount: 41, monthRevenue: 8700, pending: 3, confirmed: 2, awaiting: 1, newMessages: 1, pendingReviews: 1, users: 37 }, months, maxMonth: 15300, recent: bookings })],
   "admin-bookings": ["admin/bookings", base("/admin/bookings", admin, { title: "Bookings", bookings, total: 6, p: 1, pages: 1, status: "", search: "", statuses: require("../src/models").BOOKING_STATUSES })],
@@ -77,6 +78,7 @@ const pages = {
   "admin-payments": ["admin/payments", base("/admin/payments", admin, { title: "Payments", payments: payments.slice(0, 2), total: 2, p: 1, pages: 1, status: "paid", month: "", sum: 2600 })],
   "admin-services": ["admin/services", base("/admin/services", admin, { title: "Services & prices", services })],
   "admin-service-form": ["admin/service-form", base("/admin/services/x", admin, { title: "Edit Kundli Dosh", service: services[0], isNew: false })],
+  "admin-consult-types": ["admin/consult-types", base("/admin/consult-types", admin, { title: "Consultation types & prices", types })],
   "admin-users": ["admin/users", base("/admin/users", admin, { title: "Users", users: [user, admin], total: 2, p: 1, pages: 2, search: "", query: { q: "" } })],
   "admin-user": ["admin/user", base("/admin/users/x", admin, { title: user.name, u: user, bookings, totalPaid: 2600 })],
   "admin-messages": ["admin/messages", base("/admin/messages", admin, { title: "Messages", messages, total: 2, p: 1, pages: 1, status: "" })],

@@ -1,0 +1,39 @@
+<%- include('../partials/admin-head') %>
+<p class="muted" style="margin-bottom:16px">Clients tick one or more types on the consultation form and pay the <b>total of the ticked prices</b>. A price of ₹0 means “fee on request” for that type – if every ticked type is ₹0, the booking is sent without online payment. Changes apply to new bookings only.</p>
+<form class="card" method="post" action="/admin/consult-types" style="padding:0;overflow:hidden">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <div class="table-wrap" style="border:0;border-radius:0">
+    <table>
+      <thead><tr><th>Consultation type</th><th>Price (₹)</th><th>On form</th><th>Order</th><th></th></tr></thead>
+      <tbody>
+      <% types.forEach(function (ct) { %>
+        <tr>
+          <td><input name="name_<%= ct._id %>" value="<%= ct.name %>" maxlength="60" aria-label="Name" style="min-width:200px"></td>
+          <td><input type="number" name="price_<%= ct._id %>" value="<%= ct.price %>" min="0" step="50" inputmode="numeric" aria-label="Price for <%= ct.name %>" style="width:130px"></td>
+          <td><label class="check"><input type="checkbox" name="active_<%= ct._id %>" <%= ct.active ? 'checked' : '' %>> Show</label></td>
+          <td><input type="number" name="sort_<%= ct._id %>" value="<%= ct.sortOrder %>" aria-label="Order" style="width:80px"></td>
+          <td><button class="btn btn-danger btn-sm" type="submit" form="del<%= ct._id %>">Remove</button></td>
+        </tr>
+      <% }) %>
+      </tbody>
+    </table>
+  </div>
+  <div style="padding:16px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;border-top:1px solid var(--line)">
+    <span class="muted small">Untick “Show” to hide a type without deleting it.</span>
+    <button class="btn btn-primary" type="submit">Save prices</button>
+  </div>
+</form>
+<% types.forEach(function (ct) { %>
+<form id="del<%= ct._id %>" method="post" action="/admin/consult-types/<%= ct._id %>/delete" data-confirm="Remove “<%= ct.name %>” from the form? Past bookings keep their details."><input type="hidden" name="_csrf" value="<%= csrfToken %>"></form>
+<% }) %>
+<form class="card form" method="post" action="/admin/consult-types/new" style="margin-top:22px;max-width:640px">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <h3>Add a consultation type</h3>
+  <div class="three">
+    <label>Name<input name="name" maxlength="60" required></label>
+    <label>Price (₹)<input type="number" name="price" min="0" step="50" value="0"></label>
+    <label>Order<input type="number" name="sortOrder" value="100"></label>
+  </div>
+  <button class="btn btn-outline" type="submit">Add type</button>
+</form>
+<%- include('../partials/admin-foot') %>

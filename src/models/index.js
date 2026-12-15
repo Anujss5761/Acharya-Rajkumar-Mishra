@@ -46,6 +46,7 @@ const toBooking = (r) =>
     paymentStatus: r.payment_status,
     details: { name: r.d_name, email: r.d_email, phone: r.d_phone, dob: r.d_dob, tob: r.d_tob, pob: r.d_pob, gender: r.d_gender, city: r.d_city || "" },
     consultTypes: r.consult_types ? String(r.consult_types).split("|").filter(Boolean) : [],
+    consultItems: parseItems(r.consult_items),
     consultedBefore: r.consulted_before || "",
     declaration: Boolean(r.declaration),
     concern: r.concern,
@@ -73,6 +74,15 @@ const toPayment = (r) =>
 
 const toMessage = (r) => r && { _id: r.id, name: r.name, email: r.email, phone: r.phone, topic: r.topic, message: r.message, status: r.status, createdAt: r.created_at };
 const toReview = (r) => r && { _id: r.id, user: r.user_id, name: r.name, rating: r.rating, text: r.text, approved: r.approved, createdAt: r.created_at };
+
+function parseItems(s) {
+  try {
+    const v = JSON.parse(s || "[]");
+    return Array.isArray(v) ? v.filter((x) => x && typeof x.name === "string").map((x) => ({ name: x.name, price: Number(x.price) || 0 })) : [];
+  } catch {
+    return [];
+  }
+}
 
 /** Parses a positive integer id from a URL/form, or null. */
 function toId(v) {
@@ -141,10 +151,10 @@ const Bookings = {
   create: async (b) =>
     toBooking(
       await one(
-        `INSERT INTO bookings (user_id, service_id, service_name, price, status, payment_status, d_name, d_email, d_phone, d_dob, d_tob, d_pob, d_gender, concern, preferred_date, preferred_mode, d_city, consult_types, consulted_before, declaration)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
+        `INSERT INTO bookings (user_id, service_id, service_name, price, status, payment_status, d_name, d_email, d_phone, d_dob, d_tob, d_pob, d_gender, concern, preferred_date, preferred_mode, d_city, consult_types, consulted_before, declaration, consult_items)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21) RETURNING *`,
         [b.user, b.service, b.serviceName, b.price, b.status, b.paymentStatus, b.details.name, b.details.email, b.details.phone, b.details.dob, b.details.tob, b.details.pob, b.details.gender, b.concern, b.preferredDate, b.preferredMode,
-         b.details.city || "", (b.consultTypes || []).join("|"), b.consultedBefore || "", Boolean(b.declaration)]
+         b.details.city || "", (b.consultTypes || []).join("|"), b.consultedBefore || "", Boolean(b.declaration), JSON.stringify(b.consultItems || [])]
       )
     ),
   /** One booking; pass userId to restrict to that user's own bookings. */
@@ -181,6 +191,24 @@ const Bookings = {
     // Leave "awaiting payment" without overriding a status the admin already set.
     await query("UPDATE bookings SET status = 'pending' WHERE id = $1 AND status = 'awaiting_payment'", [id]);
   }
+};
+
+/* ---------- consultation types (each with its own price) ---------- */
+const toType = (r) => r && { _id: r.id, name: r.name, price: Number(r.price) || 0, active: r.active, sortOrder: r.sort_order };
+
+const ConsultTypes = {
+  count: async () => (await one("SELECT COUNT(*) AS n FROM consult_types")).n,
+  listActive: async () => (await many("SELECT * FROM consult_types WHERE active = TRUE ORDER BY sort_order ASC, id ASC")).map(toType),
+  listAll: async () => (await many("SELECT * FROM consult_types ORDER BY sort_order ASC, id ASC")).map(toType),
+  byId: async (id) => toType(await one("SELECT * FROM consult_types WHERE id = $1", [id])),
+  nameTaken: async (name, exceptId = 0) => Boolean(await one("SELECT id FROM consult_types WHERE LOWER(name) = LOWER($1) AND id <> $2", [name, exceptId])),
+  create: ({ name, price = 0, active = true, sortOrder = 0 }) =>
+    query("INSERT INTO consult_types (name, price, active, sort_order) VALUES ($1,$2,$3,$4)", [name, price, active, sortOrder]),
+  update: (id, { name, price, active, sortOrder }) =>
+    query("UPDATE consult_types SET name = $2, price = $3, active = $4, sort_order = $5 WHERE id = $1", [id, name, price, active, sortOrder]),
+  remove: (id) => query("DELETE FROM consult_types WHERE id = $1", [id]),
+  /** Lowest price above ₹0 among active types, or 0. */
+  minPrice: async () => Number((await one("SELECT MIN(price) AS m FROM consult_types WHERE active = TRUE AND price > 0")).m) || 0
 };
 
 /* ---------- uploaded files ---------- */
@@ -260,4 +288,4 @@ const Reviews = {
   remove: (id) => query("DELETE FROM reviews WHERE id = $1", [id])
 };
 
-module.exports = { BOOKING_STATUSES, toId, Users, Services, Bookings, Files, Payments, Messages, Reviews };
+module.exports = { BOOKING_STATUSES, toId, Users, Services, ConsultTypes, Bookings, Files, Payments, Messages, Reviews };

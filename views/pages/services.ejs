@@ -1,10 +1,17 @@
 <%- include('../partials/head') %>
-<div class="page-head"><div class="wrap"><h1>Services &amp; fees</h1><p>Book online in a few minutes. Where a fee is shown you can pay securely by UPI, card or net banking.</p></div></div>
+<div class="page-head"><div class="wrap"><h1>Services &amp; fees</h1><p>Book online in a few minutes. Your fee depends on the consultation types you choose – pay securely by UPI, card or net banking.</p></div></div>
 <section>
   <div class="wrap">
     <% if (services.length) { %>
       <div class="grid"><% services.forEach(function (s) { %><%- include('../partials/service-card', { s: s }) %><% }) %></div>
     <% } else { %><p class="empty">Services will be listed here soon.</p><% } %>
+    <% var priced = types.filter(function (x) { return x.price > 0; }); if (priced.length) { %>
+    <div class="card" style="margin-top:30px">
+      <h3 style="margin-bottom:12px">Fees by consultation type</h3>
+      <p class="muted small" style="margin-bottom:14px">Choose one or more on the consultation form – the total is the sum of the types you pick.</p>
+      <div class="fee-list"><% priced.forEach(function (x) { %><div><span><%= x.name %></span><b><%= money(x.price) %></b></div><% }) %></div>
+    </div>
+    <% } %>
   </div>
 </section>
 <%- include('../partials/foot') %>

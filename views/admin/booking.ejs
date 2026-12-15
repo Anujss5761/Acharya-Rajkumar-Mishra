@@ -15,6 +15,7 @@
         <dt>Current city</dt><dd><%= booking.details.city || '—' %></dd>
         <dt>Preferred</dt><dd><%= booking.preferredDate ? fmtDate(booking.preferredDate) : 'Any date' %> · <%= MODE_LABELS[booking.preferredMode] %></dd>
         <dt>Consultation for</dt><dd><% if (booking.consultTypes.length) { %><div class="tags"><% booking.consultTypes.forEach(function (c) { %><span class="tag"><%= c %></span><% }) %></div><% } else { %>—<% } %></dd>
+        <% if (booking.consultItems && booking.consultItems.length) { %><dt>Fee breakdown</dt><dd><div class="breakdown"><% booking.consultItems.forEach(function (x) { %><div><span><%= x.name %></span><span><%= x.price > 0 ? money(x.price) : 'On request' %></span></div><% }) %><div class="sum"><span>Total</span><span><%= booking.price > 0 ? money(booking.price) : 'On request' %></span></div></div></dd><% } %>
         <dt>Consulted before</dt><dd><%= booking.consultedBefore || '—' %></dd>
         <dt>Declaration</dt><dd><%= booking.declaration ? 'Confirmed by client' : '—' %></dd>
         <dt>Booked</dt><dd><%= fmtDate(booking.createdAt, true) %></dd>

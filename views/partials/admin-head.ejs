@@ -20,7 +20,7 @@
 <div class="admin-shell">
   <aside class="side">
     <a class="brand" href="/admin"><img src="/images/logo.jpeg" alt=""><div><b>Admin</b><span>Acharya Rajkumar Mishra</span></div></a>
-    <% [['/admin','Dashboard'],['/admin/bookings','Bookings'],['/admin/payments','Payments'],['/admin/services','Services & prices'],['/admin/users','Users'],['/admin/messages','Messages'],['/admin/reviews','Reviews']].forEach(function (n) {
+    <% [['/admin','Dashboard'],['/admin/bookings','Bookings'],['/admin/payments','Payments'],['/admin/consult-types','Consultation prices'],['/admin/services','Services'],['/admin/users','Users'],['/admin/messages','Messages'],['/admin/reviews','Reviews']].forEach(function (n) {
          var on = n[0] === '/admin' ? path === '/admin' || path === '/admin/' : path.indexOf(n[0]) === 0; %>
       <a class="nav-i <%= on ? 'on' : '' %>" href="<%= n[0] %>"><%= n[1] %></a>
     <% }) %>

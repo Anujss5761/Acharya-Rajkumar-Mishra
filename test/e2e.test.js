@@ -12,7 +12,7 @@ process.env.ADMIN_PASSWORD = "admin-pass-123";
 
 const db = require("../src/db");
 const razorpay = require("../src/lib/razorpay");
-const { ensureServices, ensureAdmin } = require("../src/lib/seed");
+const { ensureServices, ensureConsultTypes, ensureAdmin } = require("../src/lib/seed");
 const { createApp } = require("../src/app");
 
 let server, base, user, admin;
@@ -36,6 +36,7 @@ test.before(async () => {
   JPG = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: "#c98a5a" } }).jpeg({ quality: 95 }).toBuffer();
   await memoryDb();
   assert.equal(await ensureServices(), 12);
+  assert.equal(await ensureConsultTypes(), 11);
   assert.ok(await ensureAdmin());
   const app = createApp();
   await new Promise((r) => (server = app.listen(0, r)));
@@ -182,24 +183,63 @@ test("files are private to the owner and admins", async () => {
   for (const s of ["Kanpur", "Finance / Money", "Consulted before", "Confirmed by client", "Right hand"]) assert.ok(page.includes(s), s);
 });
 
-test("admin sets a price; user books and pays with Razorpay", async () => {
-  const kd = await db.one("SELECT * FROM services WHERE slug = 'kundli-dosh'");
-  let r = await admin.form(`/admin/services/${kd.id}`, { name: "Kundli Dosh", slug: "kundli-dosh", icon: "☉", price: "2100", durationMins: "60", summary: kd.summary, description: kd.description, sortOrder: "0", active: "on", featured: "on" }, `/admin/services/${kd.id}`);
-  assert.equal(loc(r), "/admin/services");
-  assert.match(await (await fetch(base + "/services")).text(), /₹2,100/);
+test("admin sets type prices; fee is the sum of ticked types; user pays", async () => {
+  // admin sets prices for three types
+  const types = await db.many("SELECT * FROM consult_types ORDER BY id");
+  assert.equal(types.length, 11);
+  const fields = {};
+  const priceOf = { "Marriage / Relationship": 1100, "Career / Job": 1500, "Health": 800 };
+  for (const ct of types) {
+    fields[`name_${ct.id}`] = ct.name;
+    fields[`price_${ct.id}`] = String(priceOf[ct.name] || 0);
+    fields[`active_${ct.id}`] = "on";
+    fields[`sort_${ct.id}`] = String(ct.sort_order);
+  }
+  let r = await admin.form("/admin/consult-types", fields, "/admin/consult-types");
+  assert.equal(loc(r), "/admin/consult-types");
+  assert.match(await (await admin("/admin/consult-types")).text(), /Prices saved/);
+  // a normal user can't change prices
+  assert.equal((await user.form("/admin/consult-types", fields, "/account")).status, 403);
 
-  r = await book(user, "kundli-dosh");
+  // public pages show "From" the cheapest priced type and the fee list
+  const svc = await (await fetch(base + "/services")).text();
+  assert.match(svc, /From<\/small> ₹800/);
+  assert.match(svc, /Fees by consultation type/);
+
+  // the form shows each price
+  const form = await (await user("/account/book/kundli-dosh")).text();
+  assert.match(form, /data-price="1500"/);
+  assert.match(form, /₹1,100/);
+
+  // ticking Career + Health = ₹2,300; tampered extra fields are ignored
+  r = await book(user, "kundli-dosh", { consultTypes: ["Career / Job", "Health", "Not a real type"], price: "1", total: "1" });
   assert.match(loc(r), /^\/account\/bookings\/\d+\?pay=1$/);
   const bookingId = Number(loc(r).match(/(\d+)\?/)[1]);
+  const row = await db.one("SELECT price, consult_types, consult_items FROM bookings WHERE id = $1", [bookingId]);
+  assert.equal(row.price, 2300);
+  assert.equal(row.consult_types, "Career / Job|Health");
+  assert.deepEqual(JSON.parse(row.consult_items), [{ name: "Career / Job", price: 1500 }, { name: "Health", price: 800 }]);
   const page = await (await user(`/account/bookings/${bookingId}?pay=1`)).text();
-  assert.match(page, /Pay ₹2,100 securely/);
+  assert.match(page, /Pay ₹2,300 securely/);
+  assert.match(page, /Fee breakdown/);
   assert.match(page, /checkout\.razorpay\.com/);
+
+  // three types = ₹3,400
+  r = await book(user, "kundli-dosh", { consultTypes: ["Career / Job", "Health", "Marriage / Relationship"] });
+  const id3 = Number(loc(r).match(/(\d+)\?/)[1]);
+  assert.equal((await db.one("SELECT price FROM bookings WHERE id = $1", [id3])).price, 3400);
+
+  // only ₹0 types = fee on request, no payment step
+  r = await book(user, "kundli-dosh", { consultTypes: ["Education", "Property"] });
+  assert.doesNotMatch(loc(r), /pay=1/);
+  const free = await db.one("SELECT price, status, payment_status FROM bookings WHERE id = $1", [Number(loc(r).match(/bookings\/(\d+)/)[1])]);
+  assert.deepEqual([free.price, free.status, free.payment_status], [0, "pending", "not_required"]);
 
   // order: amount comes from the server
   r = await user.json("/api/payments/order", { bookingId }, `/account/bookings/${bookingId}`);
   let o = await r.json();
   assert.equal(o.ok, true);
-  assert.equal(o.amount, 210000);
+  assert.equal(o.amount, 230000);
   assert.equal(o.key, "rzp_test_key");
 
   // forged signature is rejected
@@ -259,7 +299,7 @@ test("cancel an unpaid booking", async () => {
 
 test("admin dashboard, bookings, payments", async () => {
   const dash = await (await admin("/admin")).text();
-  assert.match(dash, /₹4,200/); // two paid Kundli Dosh payments
+  assert.match(dash, /₹3,800/); // ₹2,300 + ₹1,500 paid
   let page = await (await admin("/admin/bookings?status=pending")).text();
   assert.match(page, /Numerology/);
   page = await (await admin("/admin/bookings?q=priya")).text();
@@ -277,7 +317,7 @@ test("admin dashboard, bookings, payments", async () => {
 
   page = await (await admin("/admin/payments")).text();
   assert.match(page, /pay_OK1/);
-  assert.match(page, /₹4,200/);
+  assert.match(page, /₹3,800/);
   const ym = new Date().toISOString().slice(0, 7);
   assert.match(await (await admin(`/admin/payments?month=${ym}`)).text(), /pay_OK1/);
   assert.match(await (await admin(`/admin/payments?month=2020-01`)).text(), /No payments found/);

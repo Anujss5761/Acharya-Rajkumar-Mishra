@@ -1,5 +1,5 @@
 <%- include('../partials/head') %>
-<div class="page-head"><div class="wrap"><h1>🔱 Guru Jii Astrology Consultation Form</h1><p><%= service.name %> · <b style="color:var(--gold-l)"><%= service.price > 0 ? money(service.price) : 'Fee on request' %></b></p></div></div>
+<div class="page-head"><div class="wrap"><h1>🔱 Guru Jii Astrology Consultation Form</h1><p><%= service.name %> · fee depends on the consultation types you choose</p></div></div>
 <section style="padding-top:36px">
   <form class="narrow card form consult-form" method="post" action="/account/book/<%= service.slug %>" enctype="multipart/form-data" id="bookForm" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
@@ -62,9 +62,12 @@
       <div class="choice-group">
         <span class="group-label">Select consultation type <span class="req">*</span> <span class="hint">Choose all that apply</span></span>
         <div class="check-grid">
-          <% CONSULT_TYPES.forEach(function (c) { %>
-            <label class="pill"><input type="checkbox" name="consultTypes" value="<%= c %>" <%= chk((form.consultTypes || []).indexOf(c) > -1) %>> <%= c %></label>
+          <% types.forEach(function (c) { %>
+            <label class="pill"><input type="checkbox" name="consultTypes" value="<%= c.name %>" data-price="<%= c.price %>" <%= chk((form.consultTypes || []).indexOf(c.name) > -1) %>> <span class="pill-text"><%= c.name %></span><span class="pill-price"><%= c.price > 0 ? money(c.price) : '' %></span></label>
           <% }) %>
+        </div>
+        <div class="fee-total" id="feeTotal" aria-live="polite">
+          <span>Consultation fee</span><b id="feeAmount">₹0</b>
         </div>
       </div>
       <label><span class="lt">Describe your problem / query <span class="req">*</span> <span class="hint">Explain your issue in detail for better guidance</span></span><textarea name="concern" maxlength="3000" required rows="6"><%= form.concern || '' %></textarea></label>
@@ -84,8 +87,8 @@
       <label class="check"><input type="checkbox" name="declaration" <%= chk(form.declaration) %> required> <span>I confirm that all details provided are correct to the best of my knowledge. <span class="req">*</span></span></label>
     </fieldset>
 
-    <button class="btn btn-primary" type="submit" id="bookSubmit"><%= service.price > 0 ? 'Submit & continue to payment · ' + money(service.price) : 'Submit consultation form' %></button>
-    <% if (!(service.price > 0)) { %><p class="muted small">The fee for this service is shared when the team calls you.</p><% } %>
+    <button class="btn btn-primary" type="submit" id="bookSubmit">Submit consultation form</button>
+    <p class="muted small" id="feeNote">The fee is the total of the consultation types you tick. If it shows ₹0, the team will share the fee when they call you.</p>
   </form>
 </section>
 <%- include('../partials/foot', { scripts: ['/js/book.js'] }) %>

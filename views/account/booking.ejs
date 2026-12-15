@@ -27,7 +27,8 @@
         <dt>Birth</dt><dd><%= fmtDate(booking.details.dob) %><%= booking.details.tob ? ', ' + booking.details.tob : '' %> · <%= booking.details.pob %></dd>
         <% if (booking.details.city) { %><dt>Current city</dt><dd><%= booking.details.city %></dd><% } %>
         <% if (booking.consultTypes.length) { %><dt>Consultation for</dt><dd><div class="tags"><% booking.consultTypes.forEach(function (c) { %><span class="tag"><%= c %></span><% }) %></div></dd><% } %>
-        <% if (booking.consultedBefore) { %><dt>Consulted before</dt><dd><%= booking.consultedBefore %></dd><% } %>
+        <% if (booking.consultedBefore) { %><% if (booking.consultItems && booking.consultItems.length) { %><dt>Fee breakdown</dt><dd><div class="breakdown"><% booking.consultItems.forEach(function (x) { %><div><span><%= x.name %></span><span><%= x.price > 0 ? money(x.price) : 'On request' %></span></div><% }) %><div class="sum"><span>Total</span><span><%= booking.price > 0 ? money(booking.price) : 'On request' %></span></div></div></dd><% } %>
+        <dt>Consulted before</dt><dd><%= booking.consultedBefore %></dd><% } %>
         <% if (booking.concern) { %><dt>Your problem / query</dt><dd style="white-space:pre-line"><%= booking.concern %></dd><% } %>
       </dl>
     </div>

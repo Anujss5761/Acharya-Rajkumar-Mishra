@@ -3,7 +3,7 @@
   <h3><%= s.name %></h3>
   <p><%= s.summary %></p>
   <div class="row">
-    <% if (s.price > 0) { %><span class="price"><%= money(s.price) %></span><% } else { %><span class="price on-request">Fee on request</span><% } %>
+    <% if (typeof fromPrice !== 'undefined' && fromPrice > 0) { %><span class="price"><small class="muted small">From</small> <%= money(fromPrice) %></span><% } else { %><span class="price on-request">Fee on request</span><% } %>
     <a class="btn btn-outline btn-sm" href="/account/book/<%= s.slug %>">Book</a>
   </div>
 </article>

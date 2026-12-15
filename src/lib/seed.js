@@ -1,5 +1,6 @@
 const bcrypt = require("bcryptjs");
-const { Services, Users } = require("../models");
+const { Services, Users, ConsultTypes } = require("../models");
+const { CONSULT_TYPES } = require("./helpers");
 
 // Services from the old website. Prices start at 0 ("fee on request"); set them in Admin → Services.
 const DEFAULT_SERVICES = [
@@ -28,6 +29,14 @@ async function ensureServices() {
   return DEFAULT_SERVICES.length;
 }
 
+// The 11 consultation types from the Guru Jii form, all at ₹0 until prices are set in Admin.
+async function ensureConsultTypes() {
+  if ((await ConsultTypes.count()) > 0) return 0;
+  let i = 0;
+  for (const name of CONSULT_TYPES) await ConsultTypes.create({ name, price: 0, active: true, sortOrder: i++ });
+  return CONSULT_TYPES.length;
+}
+
 async function ensureAdmin() {
   const email = (process.env.ADMIN_EMAIL || "").toLowerCase().trim();
   const password = process.env.ADMIN_PASSWORD || "";
@@ -40,4 +49,4 @@ async function ensureAdmin() {
   return Users.create({ name: "Admin", email, passwordHash: await bcrypt.hash(password, 12), role: "admin" });
 }
 
-module.exports = { ensureServices, ensureAdmin, DEFAULT_SERVICES };
+module.exports = { ensureServices, ensureConsultTypes, ensureAdmin, DEFAULT_SERVICES };

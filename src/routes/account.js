@@ -1,8 +1,8 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const { requireUser } = require("../middleware/auth");
-const { toId, Users, Services, Bookings, Files, Payments } = require("../models");
-const { str, isPhone, isEmail, CONSULT_TYPES, FORM_MODES } = require("../lib/helpers");
+const { toId, Users, Services, ConsultTypes, Bookings, Files, Payments } = require("../models");
+const { str, isPhone, isEmail, FORM_MODES } = require("../lib/helpers");
 const uploads = require("../lib/uploads");
 
 const router = express.Router();
@@ -106,7 +106,8 @@ router.get("/book/:slug", async (req, res, next) => {
       preferredMode: "",
       saveBirth: true
     };
-    res.render("account/book", { title: `Book: ${service.name}`, service, form });
+    const types = await ConsultTypes.listActive();
+    res.render("account/book", { title: `Book: ${service.name}`, service, form, types });
   } catch (e) {
     next(e);
   }
@@ -121,7 +122,10 @@ router.post("/book/:slug", uploads.receive, async (req, res, next) => {
     if (!service) return next();
 
     const body = req.body || {};
-    const picked = [].concat(body.consultTypes || []).filter((v) => CONSULT_TYPES.includes(v));
+    // Prices come only from the database – whatever the browser sends is ignored.
+    const types = await ConsultTypes.listActive();
+    const byName = new Map(types.map((ct) => [ct.name, ct]));
+    const picked = [].concat(body.consultTypes || []).map(String).filter((v) => byName.has(v));
     const form = {
       name: str(body.name, 80),
       phone: str(body.phone, 20),
@@ -163,19 +167,23 @@ router.post("/book/:slug", uploads.receive, async (req, res, next) => {
       errors.push(...prepared.errors);
     }
     if (errors.length) {
-      return res.status(400).render("account/book", { title: `Book: ${service.name}`, service, form, errors, filesLost: true });
+      return res.status(400).render("account/book", { title: `Book: ${service.name}`, service, form, types, errors, filesLost: true });
     }
 
-    const needsPayment = service.price > 0;
+    // Fee = sum of the chosen consultation types' prices (₹0 = fee on request, no online payment)
+    const consultItems = form.consultTypes.map((name) => ({ name, price: byName.get(name).price }));
+    const total = consultItems.reduce((s, x) => s + x.price, 0);
+    const needsPayment = total > 0;
     const booking = await Bookings.create({
       user: req.user._id,
       service: service._id,
       serviceName: service.name,
-      price: service.price,
+      price: total,
       status: needsPayment ? "awaiting_payment" : "pending",
       paymentStatus: needsPayment ? "unpaid" : "not_required",
       details: { name: form.name, email: form.email, phone: form.phone, dob: form.dob, tob: form.tob, pob: form.pob, gender: form.gender, city: form.city },
       consultTypes: form.consultTypes,
+      consultItems,
       consultedBefore: form.consultedBefore,
       declaration: true,
       concern: form.concern,

@@ -5,7 +5,7 @@ const session = require("express-session");
 const PgSession = require("connect-pg-simple")(session);
 const db = require("./db");
 const { createApp } = require("./app");
-const { ensureServices, ensureAdmin } = require("./lib/seed");
+const { ensureServices, ensureConsultTypes, ensureAdmin } = require("./lib/seed");
 
 async function main() {
   if (!process.env.DATABASE_URL) {
@@ -24,6 +24,8 @@ async function main() {
 
   const added = await ensureServices();
   if (added) console.log(`Added ${added} starter services`);
+  const types = await ensureConsultTypes();
+  if (types) console.log(`Added ${types} consultation types (set their prices in Admin)`);
   const admin = await ensureAdmin();
   if (admin) console.log(`Admin account ready: ${admin.email}`);
 
