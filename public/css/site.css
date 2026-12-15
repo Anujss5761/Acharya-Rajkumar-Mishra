@@ -264,10 +264,11 @@ label .lt .hint { margin-left: 4px; }
 /* Tick boxes and round buttons never stretch like text boxes */
 input[type=checkbox], input[type=radio] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--saffron); }
 input[type=file] { min-height: 0; }
-@media (max-width: 640px) { .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .check-grid .pill { padding: 10px; font-size: 15px; } }
+@media (max-width: 640px) { .check-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .check-grid .pill { padding: 9px 8px; gap: 7px; font-size: 14.5px; flex-wrap: wrap; row-gap: 2px; } .check-grid .pill .pill-text { flex: 1 1 0; min-width: 0; overflow-wrap: break-word; hyphens: auto; } .check-grid .pill .pill-price { flex-basis: 100%; padding-left: 25px; } }
 
 /* ---------- fees ---------- */
 .pill .pill-text { flex: 1; }
+.pill-price { white-space: nowrap; }
 .pill .pill-price { font-weight: 600; color: var(--indigo); white-space: nowrap; font-size: 14px; }
 .fee-total { width: 100%; display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 6px; padding: 14px 18px; border-radius: 14px; background: var(--night); color: #fff; }
 .fee-total span { color: #cfcae6; font-weight: 500; }
