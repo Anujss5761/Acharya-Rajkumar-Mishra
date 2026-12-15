@@ -1,0 +1,32 @@
+<%- include('../partials/admin-head') %>
+<div class="chips">
+  <% [['paid','Paid'],['created','Started, not paid'],['failed','Failed']].forEach(function (s) { %><a class="chip <%= status === s[0] ? 'on' : '' %>" href="/admin/payments?status=<%= s[0] %><%= month ? '&month=' + month : '' %>"><%= s[1] %></a><% }) %>
+</div>
+<form class="filters" method="get">
+  <input type="hidden" name="status" value="<%= status %>">
+  <label>Month<input type="month" name="month" value="<%= month %>"></label>
+  <button class="btn btn-outline btn-sm" type="submit">Filter</button>
+  <% if (month) { %><a class="btn btn-sm" href="/admin/payments?status=<%= status %>">Clear</a><% } %>
+</form>
+<div class="kpis" style="margin-bottom:16px"><div class="kpi"><b><%= money(sum) %></b><span><%= total %> payment(s)<%= month ? ' in ' + month : '' %></span></div></div>
+<div class="table-wrap">
+  <% if (payments.length) { %>
+  <table>
+    <thead><tr><th>Date</th><th>Client</th><th>Service</th><th>Amount</th><th>Status</th><th>Razorpay payment ID</th></tr></thead>
+    <tbody>
+    <% payments.forEach(function (p) { %>
+      <tr>
+        <td><%= fmtDate(p.paidAt || p.createdAt, true) %></td>
+        <td><% if (p.user) { %><a href="/admin/users/<%= p.user._id %>"><%= p.user.name %></a><% } else { %>—<% } %></td>
+        <td><% if (p.booking) { %><a href="/admin/bookings/<%= p.booking._id %>"><%= p.booking.serviceName %></a><% } else { %>—<% } %></td>
+        <td><%= money(p.amount / 100) %></td>
+        <td><%- include('../partials/badge', { v: p.status }) %></td>
+        <td class="small"><%= p.paymentId || p.orderId %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <% } else { %><p class="empty">No payments found.</p><% } %>
+</div>
+<%- include('../partials/pager') %>
+<%- include('../partials/admin-foot') %>

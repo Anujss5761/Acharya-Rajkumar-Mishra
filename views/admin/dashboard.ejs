@@ -1,0 +1,33 @@
+<%- include('../partials/admin-head') %>
+<div class="kpis" style="margin-bottom:22px">
+  <div class="kpi"><b><%= money(stats.monthRevenue) %></b><span>Revenue this month</span></div>
+  <div class="kpi"><b><%= money(stats.revenue) %></b><span>Total revenue · <%= stats.paidCount %> payments</span></div>
+  <a class="kpi" href="/admin/bookings?status=pending" style="text-decoration:none"><b><%= stats.pending %></b><span>Bookings to schedule</span></a>
+  <a class="kpi" href="/admin/bookings?status=confirmed" style="text-decoration:none"><b><%= stats.confirmed %></b><span>Confirmed upcoming</span></a>
+  <a class="kpi" href="/admin/messages?status=new" style="text-decoration:none"><b><%= stats.newMessages %></b><span>New messages</span></a>
+  <a class="kpi" href="/admin/users" style="text-decoration:none"><b><%= stats.users %></b><span>Registered users</span></a>
+</div>
+<% if (stats.pendingReviews) { %><div class="alert alert-info"><%= stats.pendingReviews %> review(s) waiting for approval. <a href="/admin/reviews">Review now →</a></div><% } %>
+<div class="cols">
+  <div class="card">
+    <h3>Revenue, last 6 months</h3>
+    <div class="bars">
+      <% months.forEach(function (m) { %>
+        <div class="bar"><b><%= m.sum ? money(Math.round(m.sum)) : '' %></b><i style="height:<%= Math.round(m.sum / maxMonth * 100) %>%"></i><small><%= m.label %></small></div>
+      <% }) %>
+    </div>
+  </div>
+  <div class="card">
+    <h3 style="margin-bottom:10px">Latest bookings</h3>
+    <% if (recent.length) { %>
+      <table>
+        <tbody>
+        <% recent.forEach(function (b) { %>
+          <tr><td><a href="/admin/bookings/<%= b._id %>"><%= b.details.name %></a><div class="muted small"><%= b.serviceName %> · <%= fmtDate(b.createdAt) %></div></td><td style="text-align:right"><%- include('../partials/badge', { v: b.status }) %></td></tr>
+        <% }) %>
+        </tbody>
+      </table>
+    <% } else { %><p class="empty">No bookings yet.</p><% } %>
+  </div>
+</div>
+<%- include('../partials/admin-foot') %>

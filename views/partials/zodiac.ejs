@@ -1,0 +1,14 @@
+<svg class="ring" viewBox="0 0 400 400" aria-hidden="true">
+  <circle cx="200" cy="200" r="196" fill="none" stroke="#d8a53f" stroke-opacity=".55" stroke-width="1.5"/>
+  <circle cx="200" cy="200" r="160" fill="none" stroke="#d8a53f" stroke-opacity=".35" stroke-width="1"/>
+  <% var signs = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
+     signs.forEach(function (g, i) {
+       var a = (i * 30 - 90) * Math.PI / 180, r = 178;
+       var x = (200 + r * Math.cos(a)).toFixed(1), y = (200 + r * Math.sin(a)).toFixed(1);
+       var a2 = ((i * 30) + 15 - 90) * Math.PI / 180;
+       var x1 = (200 + 160 * Math.cos(a2)).toFixed(1), y1 = (200 + 160 * Math.sin(a2)).toFixed(1);
+       var x2 = (200 + 196 * Math.cos(a2)).toFixed(1), y2 = (200 + 196 * Math.sin(a2)).toFixed(1); %>
+    <line x1="<%= x1 %>" y1="<%= y1 %>" x2="<%= x2 %>" y2="<%= y2 %>" stroke="#d8a53f" stroke-opacity=".4"/>
+    <text x="<%= x %>" y="<%= y %>" text-anchor="middle" dominant-baseline="central"><%= g %>&#xFE0E;</text>
+  <% }) %>
+</svg>

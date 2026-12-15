@@ -1,0 +1,45 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div class="wrap"><h1>Namaste, <%= currentUser.name.split(' ')[0] %></h1><p>Your consultations, payments and saved birth details.</p></div></div>
+<div class="wrap acct">
+  <%- include('../partials/acct-nav') %>
+  <div class="stack-gap">
+    <% if (!birthDone) { %>
+      <div class="alert alert-info">Add your birth details to your profile so bookings are quicker. <a href="/account/profile">Add now →</a></div>
+    <% } %>
+    <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
+      <div><h3>Book a new consultation</h3><p class="muted">Kundli, marriage, career, remedies and more.</p></div>
+      <a class="btn btn-primary" href="/services">Choose a service</a>
+    </div>
+    <div>
+      <h3 style="margin-bottom:12px">Recent bookings</h3>
+      <div class="table-wrap">
+        <% if (bookings.length) { %>
+        <table>
+          <thead><tr><th>Service</th><th>Booked on</th><th>Status</th><th>Payment</th><th></th></tr></thead>
+          <tbody>
+          <% bookings.forEach(function (b) { %>
+            <tr>
+              <td><a href="/account/bookings/<%= b._id %>"><%= b.serviceName %></a></td>
+              <td><%= fmtDate(b.createdAt) %></td>
+              <td><%- include('../partials/badge', { v: b.status }) %></td>
+              <td><%- include('../partials/badge', { v: b.paymentStatus }) %></td>
+              <td><% if (b.status === 'awaiting_payment') { %><a class="btn btn-primary btn-sm" href="/account/bookings/<%= b._id %>?pay=1">Pay now</a><% } %></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+        <% } else { %><p class="empty">No bookings yet.</p><% } %>
+      </div>
+    </div>
+    <% if (payments.length) { %>
+    <div>
+      <h3 style="margin-bottom:12px">Recent payments</h3>
+      <div class="table-wrap"><table>
+        <thead><tr><th>Date</th><th>Amount</th><th>Payment ID</th></tr></thead>
+        <tbody><% payments.forEach(function (p) { %><tr><td><%= fmtDate(p.paidAt || p.createdAt) %></td><td><%= money(p.amount / 100) %></td><td class="small"><%= p.paymentId %></td></tr><% }) %></tbody>
+      </table></div>
+    </div>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/foot') %>

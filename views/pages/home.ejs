@@ -1,0 +1,104 @@
+<%- include('../partials/head') %>
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">Vedic Astrology · Kanpur</p>
+      <h1>The stars don't decide your life. <em>They light the path.</em></h1>
+      <p class="lead">Personal consultations with Acharya Rajkumar Mishra for kundli, marriage, career, family and remedies – calm, honest guidance rooted in tradition.</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="/services">Book a consultation</a>
+        <a class="btn btn-ghost" href="https://wa.me/<%= site.whatsapp %>" target="_blank" rel="noopener">Ask on WhatsApp</a>
+      </div>
+      <div class="hero-facts">
+        <div><b>15+</b><span>years of practice</span></div>
+        <div><b>Since <%= site.since %></b><span>Vedic astrology</span></div>
+        <div><b>Online</b><span>phone, WhatsApp &amp; video</span></div>
+      </div>
+    </div>
+    <div class="portrait">
+      <%- include('../partials/zodiac') %>
+      <div class="disc"><img src="/images/acharya-cutout.png" alt="Acharya Rajkumar Mishra"></div>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <div class="head center">
+      <p class="eyebrow">Consultations</p>
+      <h2>How Acharya ji can help</h2>
+      <p class="lead">Choose a service, share your birth details and pay securely online. You'll get a call to fix a time that suits you.</p>
+    </div>
+    <div class="grid">
+      <% services.forEach(function (s) { %><%- include('../partials/service-card', { s: s }) %><% }) %>
+    </div>
+    <p class="center" style="margin-top:30px"><a class="btn btn-outline" href="/services">See all services &amp; fees</a></p>
+  </div>
+</section>
+
+<section style="padding-top:20px">
+  <div class="wrap">
+    <div class="head center"><p class="eyebrow">Simple process</p><h2>Book in three steps</h2></div>
+    <div class="steps">
+      <div class="step"><h3>Choose a service</h3><p>Pick what you need guidance on – kundli, marriage, career, health or remedies.</p></div>
+      <div class="step"><h3>Share birth details &amp; pay</h3><p>Enter date, time and place of birth once – it's saved to your account. Pay by UPI, card or net banking.</p></div>
+      <div class="step"><h3>Get your consultation</h3><p>Acharya ji's team confirms the time. Talk by phone, WhatsApp, video or in person.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="background:#fff">
+  <div class="wrap split">
+    <img src="/images/acharya.png" alt="Acharya Rajkumar Mishra">
+    <div>
+      <p class="eyebrow">About Acharya ji</p>
+      <h2>Practical guidance with a spiritual foundation</h2>
+      <p>Acharya Rajkumar Mishra has practised Vedic astrology since <%= site.since %>. He is known for clear, practical advice and a calm, personal approach to life's important questions.</p>
+      <ul class="ticks">
+        <li>Kundli analysis, dasha and planetary positions</li>
+        <li>Marriage prediction and kundli matching</li>
+        <li>Career, business and family guidance</li>
+        <li>Dosha remedies, gemstones and rituals</li>
+      </ul>
+      <a class="btn btn-outline" href="/about">Read more</a>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <div class="head center"><p class="eyebrow" style="color:var(--gold)">Navgraha</p><h2>The nine planets of Vedic astrology</h2></div>
+    <div class="planets">
+      <% [['☉','Surya','Soul · Leadership'],['☽','Chandra','Mind · Emotions'],['♂','Mangal','Courage · Action'],['☿','Budh','Speech · Business'],['♃','Guru','Wisdom · Growth'],['♀','Shukra','Love · Comfort'],['♄','Shani','Karma · Discipline'],['☊','Rahu','Ambition · Illusion'],['☋','Ketu','Detachment · Moksha']].forEach(function (p) { %>
+      <div class="planet"><div class="g"><%= p[0] %>&#xFE0E;</div><b><%= p[1] %></b><span><%= p[2] %></span></div>
+      <% }) %>
+    </div>
+  </div>
+</section>
+
+<% if (reviews.length) { %>
+<section>
+  <div class="wrap">
+    <div class="head center"><p class="eyebrow">Reviews</p><h2>What clients say</h2></div>
+    <div class="grid">
+      <% reviews.forEach(function (r) { %>
+      <article class="card review">
+        <div class="stars" aria-label="<%= r.rating %> out of 5"><%= '★'.repeat(r.rating) %><span style="color:#ddd"><%= '★'.repeat(5 - r.rating) %></span></div>
+        <p><%= r.text %></p>
+        <span class="who"><%= r.name %></span>
+      </article>
+      <% }) %>
+    </div>
+  </div>
+</section>
+<% } %>
+
+<section style="padding-top:<%= reviews.length ? 0 : 84 %>px">
+  <div class="wrap">
+    <div class="cta">
+      <div><h2>Have a question before booking?</h2><p>Message Acharya ji's team – we usually reply the same day.</p></div>
+      <div class="hero-actions" style="margin:0"><a class="btn btn-primary" href="/contact">Send a message</a><a class="btn btn-wa" href="https://wa.me/<%= site.whatsapp %>" target="_blank" rel="noopener">WhatsApp</a></div>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

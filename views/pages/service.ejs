@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div class="wrap"><h1><%= service.icon %> <%= service.name %></h1><p><%= service.summary %></p></div></div>
+<section>
+  <div class="narrow card">
+    <p style="white-space:pre-line"><%= service.description || service.summary %></p>
+    <dl class="facts" style="margin:22px 0">
+      <dt>Fee</dt><dd><%= service.price > 0 ? money(service.price) : 'On request' %></dd>
+      <% if (service.durationMins) { %><dt>Duration</dt><dd>About <%= service.durationMins %> minutes</dd><% } %>
+    </dl>
+    <a class="btn btn-primary" href="/account/book/<%= service.slug %>">Book <%= service.name %></a>
+  </div>
+</section>
+<%- include('../partials/foot') %>

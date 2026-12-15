@@ -1,0 +1,30 @@
+<%- include('../partials/admin-head') %>
+<p style="margin-bottom:16px"><a href="/admin/services">← All services</a></p>
+<form class="card form" method="post" action="/admin/services/<%= isNew ? 'new' : service._id %>" style="max-width:780px">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <%- include('../partials/errors') %>
+  <div class="two">
+    <label>Name<input name="name" value="<%= service.name || '' %>" required maxlength="80"></label>
+    <label>Web address <span class="hint">Leave blank to make it from the name</span><input name="slug" value="<%= service.slug || '' %>" maxlength="60"></label>
+  </div>
+  <div class="three">
+    <label>Fee (₹) <span class="hint">0 = on request</span><input type="number" name="price" min="0" step="1" value="<%= service.price || 0 %>"></label>
+    <label>Duration (min)<input type="number" name="durationMins" min="0" step="5" value="<%= service.durationMins || 0 %>"></label>
+    <label>Icon <span class="hint">One symbol</span><input name="icon" value="<%= service.icon || '' %>" maxlength="4"></label>
+  </div>
+  <label>Short summary <span class="hint">Shown on the service card</span><input name="summary" value="<%= service.summary || '' %>" maxlength="200"></label>
+  <label>Full description<textarea name="description" maxlength="3000"><%= service.description || '' %></textarea></label>
+  <div class="three">
+    <label>Display order<input type="number" name="sortOrder" value="<%= service.sortOrder || 0 %>"></label>
+    <label class="check"><input type="checkbox" name="active" <%= service.active ? 'checked' : '' %>> Show on website</label>
+    <label class="check"><input type="checkbox" name="featured" <%= service.featured ? 'checked' : '' %>> Feature on home page</label>
+  </div>
+  <button class="btn btn-primary" type="submit"><%= isNew ? 'Add service' : 'Save service' %></button>
+</form>
+<% if (!isNew) { %>
+<form method="post" action="/admin/services/<%= service._id %>/delete" data-confirm="Delete this service? This can't be undone." style="margin-top:16px">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+  <button class="btn btn-danger btn-sm" type="submit">Delete service</button>
+</form>
+<% } %>
+<%- include('../partials/admin-foot') %>

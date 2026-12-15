@@ -1,0 +1,35 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div class="wrap"><h1>Reviews</h1><p>Experiences shared by clients after their consultations.</p></div></div>
+<section>
+  <div class="wrap stack-gap">
+    <% if (reviews.length) { %>
+      <div class="grid">
+        <% reviews.forEach(function (r) { %>
+        <article class="card review">
+          <div class="stars" aria-label="<%= r.rating %> out of 5"><%= '★'.repeat(r.rating) %><span style="color:#ddd"><%= '★'.repeat(5 - r.rating) %></span></div>
+          <p><%= r.text %></p>
+          <span class="who"><%= r.name %> <span class="muted small">· <%= fmtDate(r.createdAt) %></span></span>
+        </article>
+        <% }) %>
+      </div>
+    <% } else { %><p class="empty card">No reviews yet. Had a consultation? Be the first to share your experience.</p><% } %>
+
+    <div class="narrow card" style="width:100%;max-width:760px;margin-inline:auto">
+      <h3 style="margin-bottom:12px">Write a review</h3>
+      <% if (currentUser) { %>
+        <form class="form" method="post" action="/reviews">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label>Rating
+            <select name="rating"><% [5,4,3,2,1].forEach(function (n) { %><option value="<%= n %>"><%= '★'.repeat(n) %> (<%= n %>)</option><% }) %></select>
+          </label>
+          <label>Your experience<textarea name="text" maxlength="1000" required minlength="10"></textarea></label>
+          <button class="btn btn-primary" type="submit">Submit review</button>
+          <p class="muted small">Reviews appear after approval.</p>
+        </form>
+      <% } else { %>
+        <p class="muted"><a href="/login">Log in</a> to write a review.</p>
+      <% } %>
+    </div>
+  </div>
+</section>
+<%- include('../partials/foot') %>

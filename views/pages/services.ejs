@@ -1,0 +1,10 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div class="wrap"><h1>Services &amp; fees</h1><p>Book online in a few minutes. Where a fee is shown you can pay securely by UPI, card or net banking.</p></div></div>
+<section>
+  <div class="wrap">
+    <% if (services.length) { %>
+      <div class="grid"><% services.forEach(function (s) { %><%- include('../partials/service-card', { s: s }) %><% }) %></div>
+    <% } else { %><p class="empty">Services will be listed here soon.</p><% } %>
+  </div>
+</section>
+<%- include('../partials/foot') %>

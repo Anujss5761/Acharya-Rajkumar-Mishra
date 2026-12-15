@@ -1,0 +1,32 @@
+<%- include('../partials/admin-head') %>
+<p style="margin-bottom:16px"><a href="/admin/users">← All users</a></p>
+<div class="cols">
+  <div class="stack-gap">
+    <div class="card">
+      <dl class="facts">
+        <dt>Email</dt><dd><%= u.email %></dd>
+        <dt>Phone</dt><dd><%= u.phone || '—' %></dd>
+        <dt>Birth</dt><dd><%= u.birth && u.birth.dob ? fmtDate(u.birth.dob) + (u.birth.tob ? ', ' + u.birth.tob : '') + ' · ' + (u.birth.pob || '') : '—' %></dd>
+        <dt>Joined</dt><dd><%= fmtDate(u.createdAt) %></dd>
+        <dt>Last login</dt><dd><%= u.lastLoginAt ? fmtDate(u.lastLoginAt, true) : '—' %></dd>
+        <dt>Total paid</dt><dd><%= money(totalPaid) %></dd>
+      </dl>
+    </div>
+    <div class="table-wrap">
+      <% if (bookings.length) { %>
+      <table><thead><tr><th>Service</th><th>Booked</th><th>Status</th><th>Payment</th></tr></thead>
+      <tbody><% bookings.forEach(function (b) { %><tr><td><a href="/admin/bookings/<%= b._id %>"><%= b.serviceName %></a></td><td><%= fmtDate(b.createdAt) %></td><td><%- include('../partials/badge', { v: b.status }) %></td><td><%- include('../partials/badge', { v: b.paymentStatus }) %></td></tr><% }) %></tbody></table>
+      <% } else { %><p class="empty">No bookings.</p><% } %>
+    </div>
+  </div>
+  <form class="card form" method="post" action="/admin/users/<%= u._id %>" style="align-self:start">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h3>Access</h3>
+    <label>Role
+      <select name="role"><option value="user" <%= u.role === 'user' ? 'selected' : '' %>>User</option><option value="admin" <%= u.role === 'admin' ? 'selected' : '' %>>Admin</option></select>
+    </label>
+    <label class="check"><input type="checkbox" name="active" <%= u.active ? 'checked' : '' %>> Account active (untick to block login)</label>
+    <button class="btn btn-primary" type="submit">Save</button>
+  </form>
+</div>
+<%- include('../partials/admin-foot') %>

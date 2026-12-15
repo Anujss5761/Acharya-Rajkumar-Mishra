@@ -1,0 +1,28 @@
+<%- include('../partials/admin-head') %>
+<p class="muted" style="margin-bottom:14px">Only approved reviews appear on the website.</p>
+<div class="table-wrap">
+  <% if (reviews.length) { %>
+  <table>
+    <thead><tr><th>Client</th><th>Rating</th><th>Review</th><th>Date</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% reviews.forEach(function (r) { %>
+      <tr>
+        <td><%= r.name %></td>
+        <td class="stars"><%= '★'.repeat(r.rating) %></td>
+        <td class="msg-text"><%= r.text %></td>
+        <td class="small"><%= fmtDate(r.createdAt) %></td>
+        <td><span class="badge <%= r.approved ? 'b-paid' : 'b-new' %>"><%= r.approved ? 'Approved' : 'Waiting' %></span></td>
+        <td>
+          <form class="inline-form" method="post" action="/admin/reviews/<%= r._id %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <% if (r.approved) { %><button class="btn btn-outline btn-sm" name="action" value="hide">Hide</button><% } else { %><button class="btn btn-primary btn-sm" name="action" value="approve">Approve</button><% } %>
+            <button class="btn btn-danger btn-sm" name="action" value="delete">Delete</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <% } else { %><p class="empty">No reviews yet.</p><% } %>
+</div>
+<%- include('../partials/admin-foot') %>

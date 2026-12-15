@@ -1,0 +1,44 @@
+<%- include('../partials/head', {}) %>
+<div class="page-head"><div class="wrap"><h1><%= booking.serviceName %></h1><p>Booked on <%= fmtDate(booking.createdAt, true) %></p></div></div>
+<div class="wrap acct">
+  <%- include('../partials/acct-nav') %>
+  <div class="stack-gap">
+    <% if (booking.status === 'awaiting_payment') { %>
+    <div class="card" style="border-color:var(--saffron)">
+      <h3>Complete your payment</h3>
+      <p class="muted" style="margin:6px 0 16px">Your booking is saved. Pay <b><%= money(booking.price) %></b> to confirm it – UPI, cards, net banking and wallets accepted.</p>
+      <div id="payError" class="alert alert-error" hidden></div>
+      <button class="btn btn-primary" id="payBtn" data-booking="<%= booking._id %>" data-autopay="<%= query.pay === '1' ? '1' : '' %>">Pay <%= money(booking.price) %> securely</button>
+      <p class="muted small" style="margin-top:10px">🔒 Payments are processed by Razorpay.</p>
+    </div>
+    <% } %>
+    <div class="card">
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
+        <%- include('../partials/badge', { v: booking.status }) %> <%- include('../partials/badge', { v: booking.paymentStatus }) %>
+      </div>
+      <dl class="facts">
+        <dt>Fee</dt><dd><%= booking.price > 0 ? money(booking.price) : 'On request' %></dd>
+        <dt>Scheduled</dt><dd><%= booking.scheduledAt ? fmtDate(booking.scheduledAt, true) : 'We will call you to fix a time' %></dd>
+        <dt>Preferred date</dt><dd><%= booking.preferredDate ? fmtDate(booking.preferredDate) : 'Any' %></dd>
+        <dt>Mode</dt><dd><%= MODE_LABELS[booking.preferredMode] %></dd>
+        <dt>Name</dt><dd><%= booking.details.name %></dd>
+        <dt>Phone</dt><dd><%= booking.details.phone %></dd>
+        <dt>Birth</dt><dd><%= fmtDate(booking.details.dob) %><%= booking.details.tob ? ', ' + booking.details.tob : '' %> · <%= booking.details.pob %></dd>
+        <% if (booking.concern) { %><dt>Your question</dt><dd style="white-space:pre-line"><%= booking.concern %></dd><% } %>
+      </dl>
+    </div>
+    <% if (payments.length) { %>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Payment</th><th>Amount</th><th>Status</th><th>Payment ID</th></tr></thead>
+      <tbody><% payments.forEach(function (p) { %><tr><td><%= fmtDate(p.paidAt || p.createdAt, true) %></td><td><%= money(p.amount / 100) %></td><td><%- include('../partials/badge', { v: p.status }) %></td><td class="small"><%= p.paymentId || '—' %></td></tr><% }) %></tbody>
+    </table></div>
+    <% } %>
+    <% if (booking.paymentStatus !== 'paid' && ['awaiting_payment','pending'].includes(booking.status)) { %>
+    <form method="post" action="/account/bookings/<%= booking._id %>/cancel" data-confirm="Cancel this booking?">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <button class="btn btn-danger btn-sm" type="submit">Cancel booking</button>
+    </form>
+    <% } %>
+  </div>
+</div>
+<%- include('../partials/foot', { scripts: booking.status === 'awaiting_payment' ? ['https://checkout.razorpay.com/v1/checkout.js', '/js/pay.js'] : [] }) %>

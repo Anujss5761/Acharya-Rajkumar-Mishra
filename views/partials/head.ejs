@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title><%= typeof title !== 'undefined' ? title + ' | ' : '' %>Acharya Rajkumar Mishra</title>
+  <meta name="description" content="Vedic astrology consultations with Acharya Rajkumar Mishra in Kanpur – kundli analysis, marriage matching, career guidance and remedies. Practising since 2010.">
+  <link rel="icon" href="/images/logo.jpeg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Mukta:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/site.css">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap nav">
+    <a class="brand" href="/">
+      <img src="/images/logo.jpeg" alt="">
+      <div><b>Acharya Rajkumar Mishra</b><span>Vedic Astrologer · Since <%= site.since %></span></div>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Open menu" aria-expanded="false" aria-controls="menu">☰</button>
+    <nav class="menu" id="menu">
+      <a href="/" class="<%= path === '/' ? 'on' : '' %>">Home</a>
+      <a href="/about" class="<%= path === '/about' ? 'on' : '' %>">About</a>
+      <a href="/services" class="<%= path.startsWith('/services') ? 'on' : '' %>">Services</a>
+      <a href="/reviews" class="<%= path === '/reviews' ? 'on' : '' %>">Reviews</a>
+      <a href="/contact" class="<%= path === '/contact' ? 'on' : '' %>">Contact</a>
+      <% if (currentUser) { %>
+        <% if (currentUser.role === 'admin') { %><a href="/admin">Admin</a><% } %>
+        <a href="/account" class="<%= path.startsWith('/account') ? 'on' : '' %>">My account</a>
+        <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish" type="submit">Log out</button></form>
+      <% } else { %>
+        <a href="/login" class="<%= path === '/login' ? 'on' : '' %>">Log in</a>
+        <a href="/services" class="btn btn-primary btn-sm">Book consultation</a>
+      <% } %>
+    </nav>
+  </div>
+</header>
+<%- include('flash') %>

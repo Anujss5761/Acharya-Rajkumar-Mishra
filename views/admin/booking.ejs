@@ -1,0 +1,47 @@
+<%- include('../partials/admin-head') %>
+<p style="margin-bottom:16px"><a href="/admin/bookings">← All bookings</a></p>
+<div class="cols">
+  <div class="stack-gap">
+    <div class="card">
+      <h3 style="margin-bottom:12px"><%= booking.serviceName %> · <%= booking.price > 0 ? money(booking.price) : 'fee on request' %></h3>
+      <dl class="facts">
+        <dt>Name</dt><dd><%= booking.details.name %></dd>
+        <dt>Phone</dt><dd><a href="tel:<%= booking.details.phone %>"><%= booking.details.phone %></a> · <a href="https://wa.me/<%= String(booking.details.phone || '').replace(/\D/g, '').replace(/^(\d{10})$/, '91$1') %>" target="_blank" rel="noopener">WhatsApp</a></dd>
+        <dt>Email</dt><dd><%= booking.details.email || '—' %></dd>
+        <dt>Date of birth</dt><dd><%= fmtDate(booking.details.dob) %></dd>
+        <dt>Time of birth</dt><dd><%= booking.details.tob || '—' %></dd>
+        <dt>Place of birth</dt><dd><%= booking.details.pob %></dd>
+        <dt>Gender</dt><dd><%= booking.details.gender || '—' %></dd>
+        <dt>Preferred</dt><dd><%= booking.preferredDate ? fmtDate(booking.preferredDate) : 'Any date' %> · <%= MODE_LABELS[booking.preferredMode] %></dd>
+        <dt>Booked</dt><dd><%= fmtDate(booking.createdAt, true) %></dd>
+        <dt>Account</dt><dd><% if (booking.user) { %><a href="/admin/users/<%= booking.user._id %>"><%= booking.user.name %></a> (<%= booking.user.email %>)<% } else { %>—<% } %></dd>
+      </dl>
+      <% if (booking.concern) { %><h4 style="margin:18px 0 6px">Question / concern</h4><p style="white-space:pre-line"><%= booking.concern %></p><% } %>
+    </div>
+    <div class="table-wrap">
+      <% if (payments.length) { %>
+      <table><thead><tr><th>Payment</th><th>Amount</th><th>Status</th><th>Razorpay IDs</th></tr></thead>
+      <tbody><% payments.forEach(function (p) { %><tr><td><%= fmtDate(p.paidAt || p.createdAt, true) %></td><td><%= money(p.amount / 100) %></td><td><%- include('../partials/badge', { v: p.status }) %></td><td class="small"><%= p.orderId %><br><%= p.paymentId %></td></tr><% }) %></tbody></table>
+      <% } else { %><p class="empty">No payment attempts.</p><% } %>
+    </div>
+  </div>
+  <form class="card form" method="post" action="/admin/bookings/<%= booking._id %>" style="align-self:start">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <h3>Manage booking</h3>
+    <label>Status
+      <select name="status"><% statuses.forEach(function (s) { %><option value="<%= s %>" <%= booking.status === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option><% }) %></select>
+    </label>
+    <label>Payment
+      <select name="paymentStatus"><% ['unpaid','paid','not_required','refunded'].forEach(function (s) { %><option value="<%= s %>" <%= booking.paymentStatus === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option><% }) %></select>
+      <span class="hint">Online payments update automatically. Change this only for cash/UPI paid directly.</span>
+    </label>
+    <%
+      var sched = '';
+      if (booking.scheduledAt) { var d = new Date(new Date(booking.scheduledAt).getTime() + 330 * 60000); sched = d.toISOString().slice(0, 16); }
+    %>
+    <label>Consultation time (India)<input type="datetime-local" name="scheduledAt" value="<%= sched %>"></label>
+    <label>Private notes<textarea name="adminNotes" maxlength="3000"><%= booking.adminNotes %></textarea></label>
+    <button class="btn btn-primary" type="submit">Save changes</button>
+  </form>
+</div>
+<%- include('../partials/admin-foot') %>
