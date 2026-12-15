@@ -1,123 +1,243 @@
-const mongoose = require("mongoose");
-const { Schema } = mongoose;
+// Data access for PostgreSQL. Rows are mapped to the object shapes the templates use
+// (e.g. booking.details.name, user.birth.dob, _id) so views stay database-agnostic.
+const { one, many, query } = require("../db");
 
-/* ---------- User ---------- */
-const birthSchema = new Schema(
-  {
-    dob: { type: String, trim: true, default: "" }, // YYYY-MM-DD
-    tob: { type: String, trim: true, default: "" }, // HH:MM
-    pob: { type: String, trim: true, default: "" },
-    gender: { type: String, enum: ["", "Male", "Female", "Other"], default: "" }
-  },
-  { _id: false }
-);
-
-const userSchema = new Schema(
-  {
-    name: { type: String, required: true, trim: true, maxlength: 80 },
-    email: { type: String, required: true, unique: true, lowercase: true, trim: true, maxlength: 120 },
-    phone: { type: String, trim: true, maxlength: 20, default: "" },
-    passwordHash: { type: String, required: true },
-    role: { type: String, enum: ["user", "admin"], default: "user", index: true },
-    active: { type: Boolean, default: true },
-    birth: { type: birthSchema, default: () => ({}) },
-    lastLoginAt: Date
-  },
-  { timestamps: true }
-);
-
-/* ---------- Service ---------- */
-const serviceSchema = new Schema(
-  {
-    name: { type: String, required: true, trim: true, maxlength: 80 },
-    slug: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    icon: { type: String, default: "✦", maxlength: 4 },
-    summary: { type: String, trim: true, maxlength: 200, default: "" },
-    description: { type: String, trim: true, maxlength: 3000, default: "" },
-    price: { type: Number, min: 0, default: 0 }, // rupees; 0 = fee on request, no online payment
-    durationMins: { type: Number, min: 0, default: 0 },
-    active: { type: Boolean, default: true, index: true },
-    featured: { type: Boolean, default: false },
-    sortOrder: { type: Number, default: 0 }
-  },
-  { timestamps: true }
-);
-
-/* ---------- Booking ---------- */
 const BOOKING_STATUSES = ["awaiting_payment", "pending", "confirmed", "completed", "cancelled"];
-const bookingSchema = new Schema(
-  {
-    user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
-    service: { type: Schema.Types.ObjectId, ref: "Service", required: true },
-    serviceName: { type: String, required: true },
-    price: { type: Number, min: 0, default: 0 }, // rupees, copied at booking time
-    status: { type: String, enum: BOOKING_STATUSES, default: "pending", index: true },
-    paymentStatus: { type: String, enum: ["unpaid", "paid", "not_required", "failed", "refunded"], default: "unpaid" },
-    details: {
-      name: String,
-      email: String,
-      phone: String,
-      dob: String,
-      tob: String,
-      pob: String,
-      gender: String
-    },
-    concern: { type: String, maxlength: 1500, default: "" },
-    preferredDate: { type: String, default: "" },
-    preferredMode: { type: String, enum: ["phone", "whatsapp", "video", "in_person"], default: "phone" },
-    scheduledAt: Date,
-    adminNotes: { type: String, maxlength: 3000, default: "" }
-  },
-  { timestamps: true }
-);
 
-/* ---------- Payment ---------- */
-const paymentSchema = new Schema(
-  {
-    booking: { type: Schema.Types.ObjectId, ref: "Booking", required: true, index: true },
-    user: { type: Schema.Types.ObjectId, ref: "User", required: true, index: true },
-    orderId: { type: String, required: true, unique: true },
-    paymentId: { type: String, default: "" },
-    signature: { type: String, default: "" },
-    amount: { type: Number, required: true }, // paise
-    currency: { type: String, default: "INR" },
-    status: { type: String, enum: ["created", "paid", "failed"], default: "created", index: true },
-    paidAt: Date
-  },
-  { timestamps: true }
-);
+/* ---------- mappers ---------- */
+const toUser = (r) =>
+  r && {
+    _id: r.id,
+    name: r.name,
+    email: r.email,
+    phone: r.phone,
+    passwordHash: r.password_hash,
+    role: r.role,
+    active: r.active,
+    birth: { dob: r.dob, tob: r.tob, pob: r.pob, gender: r.gender },
+    lastLoginAt: r.last_login_at,
+    createdAt: r.created_at
+  };
 
-/* ---------- Contact message ---------- */
-const messageSchema = new Schema(
-  {
-    name: { type: String, required: true, trim: true, maxlength: 80 },
-    email: { type: String, trim: true, maxlength: 120, default: "" },
-    phone: { type: String, trim: true, maxlength: 20, default: "" },
-    topic: { type: String, trim: true, maxlength: 80, default: "" },
-    message: { type: String, trim: true, maxlength: 2000, default: "" },
-    status: { type: String, enum: ["new", "read", "replied"], default: "new", index: true }
-  },
-  { timestamps: true }
-);
+const toService = (r) =>
+  r && {
+    _id: r.id,
+    name: r.name,
+    slug: r.slug,
+    icon: r.icon,
+    summary: r.summary,
+    description: r.description,
+    price: Number(r.price) || 0,
+    durationMins: r.duration_mins,
+    active: r.active,
+    featured: r.featured,
+    sortOrder: r.sort_order,
+    createdAt: r.created_at
+  };
 
-/* ---------- Review ---------- */
-const reviewSchema = new Schema(
-  {
-    user: { type: Schema.Types.ObjectId, ref: "User" },
-    name: { type: String, required: true, trim: true, maxlength: 80 },
-    rating: { type: Number, min: 1, max: 5, required: true },
-    text: { type: String, required: true, trim: true, maxlength: 1000 },
-    approved: { type: Boolean, default: false, index: true }
-  },
-  { timestamps: true }
-);
+const toBooking = (r) =>
+  r && {
+    _id: r.id,
+    user: r.u_name !== undefined && r.u_name !== null ? { _id: r.user_id, name: r.u_name, email: r.u_email, phone: r.u_phone } : r.user_id,
+    service: r.service_id,
+    serviceName: r.service_name,
+    price: Number(r.price) || 0,
+    status: r.status,
+    paymentStatus: r.payment_status,
+    details: { name: r.d_name, email: r.d_email, phone: r.d_phone, dob: r.d_dob, tob: r.d_tob, pob: r.d_pob, gender: r.d_gender },
+    concern: r.concern,
+    preferredDate: r.preferred_date,
+    preferredMode: r.preferred_mode,
+    scheduledAt: r.scheduled_at,
+    adminNotes: r.admin_notes,
+    createdAt: r.created_at
+  };
 
-module.exports = {
-  BOOKING_STATUSES,
-  User: mongoose.model("User", userSchema),
-  Service: mongoose.model("Service", serviceSchema),
-  Booking: mongoose.model("Booking", bookingSchema),
-  Payment: mongoose.model("Payment", paymentSchema),
-  Message: mongoose.model("Message", messageSchema),
-  Review: mongoose.model("Review", reviewSchema)
+const toPayment = (r) =>
+  r && {
+    _id: r.id,
+    booking: r.b_service_name !== undefined && r.b_service_name !== null ? { _id: r.booking_id, serviceName: r.b_service_name } : r.booking_id,
+    user: r.u_name !== undefined && r.u_name !== null ? { _id: r.user_id, name: r.u_name, email: r.u_email } : r.user_id,
+    orderId: r.order_id,
+    paymentId: r.payment_id,
+    signature: r.signature,
+    amount: Number(r.amount) || 0,
+    currency: r.currency,
+    status: r.status,
+    paidAt: r.paid_at,
+    createdAt: r.created_at
+  };
+
+const toMessage = (r) => r && { _id: r.id, name: r.name, email: r.email, phone: r.phone, topic: r.topic, message: r.message, status: r.status, createdAt: r.created_at };
+const toReview = (r) => r && { _id: r.id, user: r.user_id, name: r.name, rating: r.rating, text: r.text, approved: r.approved, createdAt: r.created_at };
+
+/** Parses a positive integer id from a URL/form, or null. */
+function toId(v) {
+  const n = Number(v);
+  return Number.isInteger(n) && n > 0 && n < 2 ** 31 ? n : null;
+}
+
+/** Escapes % and _ for ILIKE, then wraps for a contains-search. */
+function like(s) {
+  return "%" + String(s).replace(/[\\%_]/g, (c) => "\\" + c) + "%";
+}
+
+/* ---------- users ---------- */
+const Users = {
+  byId: async (id) => toUser(await one("SELECT * FROM users WHERE id = $1", [id])),
+  byEmail: async (email) => toUser(await one("SELECT * FROM users WHERE email = $1", [email])),
+  emailExists: async (email) => Boolean(await one("SELECT id FROM users WHERE email = $1", [email])),
+  create: async ({ name, email, phone = "", passwordHash, role = "user" }) =>
+    toUser(await one("INSERT INTO users (name, email, phone, password_hash, role) VALUES ($1, $2, $3, $4, $5) RETURNING *", [name, email, phone, passwordHash, role])),
+  touchLogin: (id) => query("UPDATE users SET last_login_at = NOW() WHERE id = $1", [id]),
+  setPassword: (id, hash) => query("UPDATE users SET password_hash = $2 WHERE id = $1", [id, hash]),
+  setRole: (id, role) => query("UPDATE users SET role = $2 WHERE id = $1", [id, role]),
+  updateProfile: (id, { name, phone, dob, tob, pob, gender }) =>
+    query("UPDATE users SET name = $2, phone = $3, dob = $4, tob = $5, pob = $6, gender = $7 WHERE id = $1", [id, name, phone, dob, tob, pob, gender]),
+  saveBirth: (id, { dob, tob, pob, gender }) => query("UPDATE users SET dob = $2, tob = $3, pob = $4, gender = $5 WHERE id = $1", [id, dob, tob, pob, gender]),
+  setPhoneIfEmpty: (id, phone) => query("UPDATE users SET phone = $2 WHERE id = $1 AND phone = ''", [id, phone]),
+  setAccess: (id, { role, active }) => query("UPDATE users SET role = $2, active = $3 WHERE id = $1", [id, role, active]),
+  countByRole: async (role) => (await one("SELECT COUNT(*) AS n FROM users WHERE role = $1", [role])).n,
+  list: async ({ search = "", limit, offset }) => {
+    const where = search ? "WHERE name ILIKE $1 OR email ILIKE $1 OR phone ILIKE $1" : "";
+    const params = search ? [like(search)] : [];
+    const rows = await many(`SELECT * FROM users ${where} ORDER BY created_at DESC, id DESC LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, params);
+    const total = (await one(`SELECT COUNT(*) AS n FROM users ${where}`, params)).n;
+    return { users: rows.map(toUser), total };
+  }
 };
+
+/* ---------- services ---------- */
+const Services = {
+  count: async () => (await one("SELECT COUNT(*) AS n FROM services")).n,
+  listActive: async ({ featuredFirst = false, limit = 100 } = {}) =>
+    (await many(`SELECT * FROM services WHERE active = TRUE ORDER BY ${featuredFirst ? "featured DESC, " : ""}sort_order ASC, id ASC LIMIT ${Number(limit)}`)).map(toService),
+  listAll: async () => (await many("SELECT * FROM services ORDER BY sort_order ASC, name ASC")).map(toService),
+  bySlug: async (slug, activeOnly = true) =>
+    toService(await one(`SELECT * FROM services WHERE slug = $1 ${activeOnly ? "AND active = TRUE" : ""}`, [slug])),
+  byId: async (id) => toService(await one("SELECT * FROM services WHERE id = $1", [id])),
+  slugTaken: async (slug, exceptId = 0) => Boolean(await one("SELECT id FROM services WHERE slug = $1 AND id <> $2", [slug, exceptId])),
+  create: (s) =>
+    query(
+      "INSERT INTO services (name, slug, icon, summary, description, price, duration_mins, active, featured, sort_order) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)",
+      [s.name, s.slug, s.icon, s.summary, s.description, s.price, s.durationMins, s.active, s.featured, s.sortOrder]
+    ),
+  update: (id, s) =>
+    query(
+      "UPDATE services SET name=$2, slug=$3, icon=$4, summary=$5, description=$6, price=$7, duration_mins=$8, active=$9, featured=$10, sort_order=$11 WHERE id=$1",
+      [id, s.name, s.slug, s.icon, s.summary, s.description, s.price, s.durationMins, s.active, s.featured, s.sortOrder]
+    ),
+  hasBookings: async (id) => Boolean(await one("SELECT id FROM bookings WHERE service_id = $1 LIMIT 1", [id])),
+  remove: (id) => query("DELETE FROM services WHERE id = $1", [id])
+};
+
+/* ---------- bookings ---------- */
+const BOOKING_WITH_USER = "SELECT b.*, u.name AS u_name, u.email AS u_email, u.phone AS u_phone FROM bookings b JOIN users u ON u.id = b.user_id";
+
+const Bookings = {
+  create: async (b) =>
+    toBooking(
+      await one(
+        `INSERT INTO bookings (user_id, service_id, service_name, price, status, payment_status, d_name, d_email, d_phone, d_dob, d_tob, d_pob, d_gender, concern, preferred_date, preferred_mode)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
+        [b.user, b.service, b.serviceName, b.price, b.status, b.paymentStatus, b.details.name, b.details.email, b.details.phone, b.details.dob, b.details.tob, b.details.pob, b.details.gender, b.concern, b.preferredDate, b.preferredMode]
+      )
+    ),
+  /** One booking; pass userId to restrict to that user's own bookings. */
+  get: async (id, userId = null) =>
+    toBooking(userId ? await one("SELECT * FROM bookings WHERE id = $1 AND user_id = $2", [id, userId]) : await one(`${BOOKING_WITH_USER} WHERE b.id = $1`, [id])),
+  forUser: async (userId, limit = 200) => (await many(`SELECT * FROM bookings WHERE user_id = $1 ORDER BY created_at DESC, id DESC LIMIT ${Number(limit)}`, [userId])).map(toBooking),
+  recent: async (limit = 8) => (await many(`SELECT * FROM bookings ORDER BY created_at DESC, id DESC LIMIT ${Number(limit)}`)).map(toBooking),
+  list: async ({ status = "", search = "", limit, offset }) => {
+    const conds = [];
+    const params = [];
+    if (status) {
+      params.push(status);
+      conds.push(`status = $${params.length}`);
+    }
+    if (search) {
+      params.push(like(search));
+      const n = params.length;
+      conds.push(`(d_name ILIKE $${n} OR d_phone ILIKE $${n} OR d_email ILIKE $${n} OR service_name ILIKE $${n})`);
+    }
+    const where = conds.length ? "WHERE " + conds.join(" AND ") : "";
+    const rows = await many(`SELECT * FROM bookings ${where} ORDER BY created_at DESC, id DESC LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, params);
+    const total = (await one(`SELECT COUNT(*) AS n FROM bookings ${where}`, params)).n;
+    return { bookings: rows.map(toBooking), total };
+  },
+  statusCounts: async () => {
+    const rows = await many("SELECT status, COUNT(*) AS n FROM bookings GROUP BY status");
+    return Object.fromEntries(rows.map((r) => [r.status, Number(r.n)]));
+  },
+  setStatus: (id, status) => query("UPDATE bookings SET status = $2 WHERE id = $1", [id, status]),
+  adminUpdate: (id, { status, paymentStatus, scheduledAt, adminNotes }) =>
+    query("UPDATE bookings SET status = $2, payment_status = $3, scheduled_at = $4, admin_notes = $5 WHERE id = $1", [id, status, paymentStatus, scheduledAt, adminNotes]),
+  markPaid: async (id) => {
+    await query("UPDATE bookings SET payment_status = 'paid' WHERE id = $1", [id]);
+    // Leave "awaiting payment" without overriding a status the admin already set.
+    await query("UPDATE bookings SET status = 'pending' WHERE id = $1 AND status = 'awaiting_payment'", [id]);
+  }
+};
+
+/* ---------- payments ---------- */
+const PAYMENT_FULL = `SELECT p.*, u.name AS u_name, u.email AS u_email, b.service_name AS b_service_name
+  FROM payments p JOIN users u ON u.id = p.user_id JOIN bookings b ON b.id = p.booking_id`;
+
+const Payments = {
+  create: ({ booking, user, orderId, amount, currency = "INR" }) =>
+    query("INSERT INTO payments (booking_id, user_id, order_id, amount, currency) VALUES ($1,$2,$3,$4,$5)", [booking, user, orderId, amount, currency]),
+  byOrder: async (orderId, userId = null) =>
+    toPayment(userId ? await one("SELECT * FROM payments WHERE order_id = $1 AND user_id = $2", [orderId, userId]) : await one("SELECT * FROM payments WHERE order_id = $1", [orderId])),
+  markPaid: (orderId, paymentId, signature) =>
+    query("UPDATE payments SET status = 'paid', payment_id = $2, signature = $3, paid_at = NOW() WHERE order_id = $1 AND status <> 'paid'", [orderId, paymentId, signature || ""]),
+  markFailed: (orderId, userId) => query("UPDATE payments SET status = 'failed' WHERE order_id = $1 AND user_id = $2 AND status = 'created'", [orderId, userId]),
+  forBooking: async (bookingId) => (await many("SELECT * FROM payments WHERE booking_id = $1 ORDER BY created_at DESC, id DESC", [bookingId])).map(toPayment),
+  forUser: async (userId, { paidOnly = false, limit = 200 } = {}) =>
+    (await many(`${PAYMENT_FULL} WHERE p.user_id = $1 ${paidOnly ? "AND p.status = 'paid'" : ""} ORDER BY p.created_at DESC, p.id DESC LIMIT ${Number(limit)}`, [userId])).map(toPayment),
+  totalPaidByUser: async (userId) => (await one("SELECT COALESCE(SUM(amount), 0) AS s FROM payments WHERE user_id = $1 AND status = 'paid'", [userId])).s,
+  totals: async (since = null) => {
+    const r = since
+      ? await one("SELECT COALESCE(SUM(amount), 0) AS s, COUNT(*) AS n FROM payments WHERE status = 'paid' AND paid_at >= $1", [since])
+      : await one("SELECT COALESCE(SUM(amount), 0) AS s, COUNT(*) AS n FROM payments WHERE status = 'paid'");
+    return { sum: Number(r.s) || 0, n: Number(r.n) || 0 };
+  },
+  paidSince: async (since) => (await many("SELECT amount, paid_at FROM payments WHERE status = 'paid' AND paid_at >= $1", [since])).map((r) => ({ amount: Number(r.amount), paidAt: r.paid_at })),
+  list: async ({ status, from = null, to = null, limit, offset }) => {
+    const params = [status];
+    let where = "WHERE p.status = $1";
+    if (from && to) {
+      params.push(from, to);
+      where += " AND p.created_at >= $2 AND p.created_at < $3";
+    }
+    const rows = await many(`${PAYMENT_FULL} ${where} ORDER BY p.created_at DESC, p.id DESC LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, params);
+    const agg = await one(`SELECT COUNT(*) AS n, COALESCE(SUM(p.amount), 0) AS s FROM payments p ${where}`, params);
+    return { payments: rows.map(toPayment), total: Number(agg.n), sum: Number(agg.s) };
+  }
+};
+
+/* ---------- messages ---------- */
+const Messages = {
+  create: (m) => query("INSERT INTO messages (name, email, phone, topic, message) VALUES ($1,$2,$3,$4,$5)", [m.name, m.email, m.phone, m.topic, m.message]),
+  countNew: async () => (await one("SELECT COUNT(*) AS n FROM messages WHERE status = 'new'")).n,
+  list: async ({ status = "", limit, offset }) => {
+    const where = status ? "WHERE status = $1" : "";
+    const params = status ? [status] : [];
+    const rows = await many(`SELECT * FROM messages ${where} ORDER BY created_at DESC, id DESC LIMIT ${Number(limit)} OFFSET ${Number(offset)}`, params);
+    const total = (await one(`SELECT COUNT(*) AS n FROM messages ${where}`, params)).n;
+    return { messages: rows.map(toMessage), total };
+  },
+  setStatus: (id, status) => query("UPDATE messages SET status = $2 WHERE id = $1", [id, status]),
+  remove: (id) => query("DELETE FROM messages WHERE id = $1", [id])
+};
+
+/* ---------- reviews ---------- */
+const Reviews = {
+  create: (r) => query("INSERT INTO reviews (user_id, name, rating, text) VALUES ($1,$2,$3,$4)", [r.user, r.name, r.rating, r.text]),
+  approved: async (limit = 100) => (await many(`SELECT * FROM reviews WHERE approved = TRUE ORDER BY created_at DESC, id DESC LIMIT ${Number(limit)}`)).map(toReview),
+  all: async () => (await many("SELECT * FROM reviews ORDER BY approved ASC, created_at DESC, id DESC")).map(toReview),
+  countPending: async () => (await one("SELECT COUNT(*) AS n FROM reviews WHERE approved = FALSE")).n,
+  setApproved: (id, approved) => query("UPDATE reviews SET approved = $2 WHERE id = $1", [id, approved]),
+  remove: (id) => query("DELETE FROM reviews WHERE id = $1", [id])
+};
+
+module.exports = { BOOKING_STATUSES, toId, Users, Services, Bookings, Payments, Messages, Reviews };

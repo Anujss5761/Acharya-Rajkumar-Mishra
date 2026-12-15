@@ -1,7 +1,7 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const rateLimit = require("express-rate-limit");
-const { User } = require("../models");
+const { Users } = require("../models");
 const { str, isEmail, isPhone } = require("../lib/helpers");
 
 const router = express.Router();
@@ -39,12 +39,12 @@ router.post("/register", authLimiter, async (req, res, next) => {
     if (!isEmail(form.email)) errors.push("Please enter a valid email.");
     if (form.phone && !isPhone(form.phone)) errors.push("Please enter a valid phone number.");
     if (password.length < 8) errors.push("Password must be at least 8 characters.");
-    if (!errors.length && (await User.exists({ email: form.email }))) {
+    if (!errors.length && (await Users.emailExists(form.email))) {
       errors.push("An account with this email already exists. Please log in.");
     }
     if (errors.length) return res.status(400).render("pages/register", { title: "Create account", form, errors });
 
-    const user = await User.create({ ...form, passwordHash: await bcrypt.hash(password, 12) });
+    const user = await Users.create({ ...form, passwordHash: await bcrypt.hash(password, 12) });
     startSession(req, user, (err, to) => {
       if (err) return next(err);
       req.flash("success", `Welcome, ${user.name}! Your account is ready.`);
@@ -64,7 +64,7 @@ router.post("/login", authLimiter, async (req, res, next) => {
   try {
     const email = str(req.body.email, 120).toLowerCase();
     const password = String(req.body.password || "");
-    const user = await User.findOne({ email });
+    const user = await Users.byEmail(email);
     const ok = user && user.active && (await bcrypt.compare(password, user.passwordHash));
     if (!ok) {
       return res.status(401).render("pages/login", {
@@ -73,8 +73,7 @@ router.post("/login", authLimiter, async (req, res, next) => {
         errors: ["Incorrect email or password."]
       });
     }
-    user.lastLoginAt = new Date();
-    await user.save();
+    await Users.touchLogin(user._id);
     startSession(req, user, (err, to) => {
       if (err) return next(err);
       res.redirect(to);

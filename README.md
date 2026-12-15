@@ -1,6 +1,6 @@
 # Acharya Rajkumar Mishra – website v2
 
-Node.js + Express + MongoDB rebuild of acharyarajkumarmishra.com with user accounts,
+Node.js + Express + PostgreSQL (Neon) rebuild of acharyarajkumarmishra.com with user accounts,
 online booking with Razorpay, and an admin panel.
 
 ## What's inside
@@ -11,33 +11,35 @@ online booking with Razorpay, and an admin panel.
 | Users | Register / log in, dashboard, book a service (birth details saved), pay with Razorpay, bookings & payment history, profile, change password, cancel unpaid bookings, write reviews |
 | Admin (`/admin`) | Dashboard (revenue this month / total, 6-month chart, bookings to schedule), bookings (filter, search, set status, schedule time, private notes, mark cash payments), payments (by status and month, totals), services & prices (add / edit / hide / delete), users (search, block, make admin), contact messages, review approval |
 
-Security: hashed passwords (bcrypt), sessions stored in MongoDB, CSRF tokens on every form,
+Security: hashed passwords (bcrypt), sessions stored in Postgres, CSRF tokens on every form,
 rate-limited login/contact, Helmet security headers, Razorpay amounts set on the server and
 every payment verified by signature (plus optional webhook).
 
 ```
 src/
-  server.js          start-up: connect MongoDB, seed services + admin, listen
+  server.js          start-up: connect Neon, create tables, seed services + admin, listen
   app.js             Express app, security, sessions, routes
-  models/index.js    User, Service, Booking, Payment, Message, Review
+  db.js              Postgres connection + table definitions (created automatically)
+  models/index.js    queries for users, services, bookings, payments, messages, reviews
   routes/            public, auth, account, payments, webhook, admin
   lib/               razorpay, helpers, seed
 views/               EJS templates (pages/, account/, admin/, partials/)
 public/              css, js, images
 scripts/             seed.js, make-admin.js
 infra/render.yaml    Render Blueprint (set Blueprint Path to this file)
-test/                npm test – HTTP tests + renders every template
+test/                npm test – end-to-end tests on in-memory Postgres + renders every template
 ```
 
 ## Deploy on Render (free)
 
-1. **Database** – create a free cluster on MongoDB Atlas → Database Access: add a user →
-   Network Access: allow `0.0.0.0/0` → Connect → Drivers → copy the connection string
-   (put a database name such as `/acharya` before the `?`).
+1. **Database (Neon)** – sign up at neon.com → **New Project** (any name, region **AWS Singapore**
+   or the closest to India offered) → click **Connect** → keep **Connection pooling** on →
+   copy the connection string (`postgresql://…-pooler…neon.tech/neondb?sslmode=require…`).
+   It already contains the password – paste it as it is. Tables are created automatically on first start.
 2. **Render** – New → Blueprint → pick this repo and the `v2-node` branch. In **Blueprint Path**
    enter `infra/render.yaml` (Render looks at the repo root unless told otherwise).
    Fill in the environment values it asks for:
-   - `MONGODB_URI` – from step 1
+   - `DATABASE_URL` – the Neon connection string from step 1
    - `RAZORPAY_KEY_SECRET` – Razorpay Dashboard → Account & Settings → API Keys
    - `ADMIN_EMAIL`, `ADMIN_PASSWORD` – the admin login (8+ characters)
    - `RAZORPAY_WEBHOOK_SECRET` – optional, see step 5
@@ -56,7 +58,7 @@ Free Render services sleep after 15 minutes without visitors; the first visit af
 ## Run locally
 
 ```
-cp .env.example .env     # fill in MONGODB_URI etc.
+cp .env.example .env     # fill in DATABASE_URL etc.
 npm install
 npm run dev              # http://localhost:3000
 npm test

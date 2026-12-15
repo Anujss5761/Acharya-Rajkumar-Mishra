@@ -1,12 +1,12 @@
 const crypto = require("crypto");
-const { User } = require("../models");
+const { Users } = require("../models");
 
 /** Loads the logged-in user (if any) onto req.user and res.locals.currentUser. */
 async function loadUser(req, res, next) {
   res.locals.currentUser = null;
   if (!req.session.userId) return next();
   try {
-    const user = await User.findById(req.session.userId).lean();
+    const user = await Users.byId(req.session.userId);
     if (!user || !user.active) {
       delete req.session.userId;
       return next();

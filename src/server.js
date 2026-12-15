@@ -1,14 +1,15 @@
 require("dotenv").config();
 process.env.TZ = process.env.TZ || "Asia/Kolkata"; // monthly revenue and dates in India time
-const mongoose = require("mongoose");
-const MongoStore = require("connect-mongo");
+
+const session = require("express-session");
+const PgSession = require("connect-pg-simple")(session);
+const db = require("./db");
 const { createApp } = require("./app");
 const { ensureServices, ensureAdmin } = require("./lib/seed");
 
 async function main() {
-  const uri = process.env.MONGODB_URI;
-  if (!uri) {
-    console.error("MONGODB_URI is not set. Copy .env.example to .env and fill it in.");
+  if (!process.env.DATABASE_URL) {
+    console.error("DATABASE_URL is not set. Add your Neon connection string (see README).");
     process.exit(1);
   }
   if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET) {
@@ -16,8 +17,10 @@ async function main() {
     process.exit(1);
   }
 
-  await mongoose.connect(uri);
-  console.log("MongoDB connected");
+  const pool = db.connect(process.env.DATABASE_URL);
+  await db.query("SELECT 1");
+  console.log("Database connected");
+  await db.migrate();
 
   const added = await ensureServices();
   if (added) console.log(`Added ${added} starter services`);
@@ -25,7 +28,7 @@ async function main() {
   if (admin) console.log(`Admin account ready: ${admin.email}`);
 
   const app = createApp({
-    sessionStore: MongoStore.create({ client: mongoose.connection.getClient(), ttl: 60 * 60 * 24 * 14 })
+    sessionStore: new PgSession({ pool, tableName: "user_sessions", createTableIfMissing: true })
   });
 
   const port = process.env.PORT || 3000;

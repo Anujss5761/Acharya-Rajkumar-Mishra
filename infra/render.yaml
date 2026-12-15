@@ -11,7 +11,7 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: MONGODB_URI
+      - key: DATABASE_URL # Neon connection string
         sync: false
       - key: SESSION_SECRET
         generateValue: true

@@ -1,5 +1,5 @@
 const bcrypt = require("bcryptjs");
-const { Service, User } = require("../models");
+const { Services, Users } = require("../models");
 
 // Services from the old website. Prices start at 0 ("fee on request"); set them in Admin → Services.
 const DEFAULT_SERVICES = [
@@ -20,20 +20,11 @@ const DEFAULT_SERVICES = [
 const slug = (s) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 async function ensureServices() {
-  if ((await Service.estimatedDocumentCount()) > 0) return 0;
-  await Service.insertMany(
-    DEFAULT_SERVICES.map(([name, icon, summary, featured], i) => ({
-      name,
-      slug: slug(name),
-      icon,
-      summary,
-      description: summary,
-      price: 0,
-      durationMins: 45,
-      featured,
-      sortOrder: i
-    }))
-  );
+  if ((await Services.count()) > 0) return 0;
+  let i = 0;
+  for (const [name, icon, summary, featured] of DEFAULT_SERVICES) {
+    await Services.create({ name, slug: slug(name), icon, summary, description: summary, price: 0, durationMins: 45, active: true, featured, sortOrder: i++ });
+  }
   return DEFAULT_SERVICES.length;
 }
 
@@ -41,20 +32,12 @@ async function ensureAdmin() {
   const email = (process.env.ADMIN_EMAIL || "").toLowerCase().trim();
   const password = process.env.ADMIN_PASSWORD || "";
   if (!email || password.length < 8) return null;
-  const existing = await User.findOne({ email });
+  const existing = await Users.byEmail(email);
   if (existing) {
-    if (existing.role !== "admin") {
-      existing.role = "admin";
-      await existing.save();
-    }
+    if (existing.role !== "admin") await Users.setRole(existing._id, "admin");
     return existing;
   }
-  return User.create({
-    name: "Admin",
-    email,
-    passwordHash: await bcrypt.hash(password, 12),
-    role: "admin"
-  });
+  return Users.create({ name: "Admin", email, passwordHash: await bcrypt.hash(password, 12), role: "admin" });
 }
 
 module.exports = { ensureServices, ensureAdmin, DEFAULT_SERVICES };

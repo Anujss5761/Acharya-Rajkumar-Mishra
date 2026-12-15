@@ -1,6 +1,6 @@
 const express = require("express");
 const rateLimit = require("express-rate-limit");
-const { Service, Review, Message } = require("../models");
+const { Services, Reviews, Messages } = require("../models");
 const { str, isEmail, isPhone } = require("../lib/helpers");
 
 const router = express.Router();
@@ -9,8 +9,8 @@ const formLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHea
 router.get("/", async (req, res, next) => {
   try {
     const [services, reviews] = await Promise.all([
-      Service.find({ active: true }).sort({ featured: -1, sortOrder: 1 }).limit(8).lean(),
-      Review.find({ approved: true }).sort({ createdAt: -1 }).limit(6).lean()
+      Services.listActive({ featuredFirst: true, limit: 8 }),
+      Reviews.approved(6)
     ]);
     res.render("pages/home", { title: "Vedic Astrologer in Kanpur", services, reviews });
   } catch (e) {
@@ -22,7 +22,7 @@ router.get("/about", (req, res) => res.render("pages/about", { title: "About Ach
 
 router.get("/services", async (req, res, next) => {
   try {
-    const services = await Service.find({ active: true }).sort({ sortOrder: 1 }).lean();
+    const services = await Services.listActive();
     res.render("pages/services", { title: "Services & Fees", services });
   } catch (e) {
     next(e);
@@ -31,7 +31,7 @@ router.get("/services", async (req, res, next) => {
 
 router.get("/services/:slug", async (req, res, next) => {
   try {
-    const service = await Service.findOne({ slug: req.params.slug, active: true }).lean();
+    const service = await Services.bySlug(req.params.slug);
     if (!service) return next();
     res.render("pages/service", { title: service.name, service });
   } catch (e) {
@@ -58,7 +58,7 @@ router.post("/contact", formLimiter, async (req, res, next) => {
     if (!form.message) errors.push("Please write your message.");
     if (errors.length) return res.status(400).render("pages/contact", { title: "Contact", form, errors });
 
-    await Message.create(form);
+    await Messages.create(form);
     req.flash("success", "Thank you! Your message has been sent. We'll get back to you soon.");
     res.redirect("/contact");
   } catch (e) {
@@ -68,7 +68,7 @@ router.post("/contact", formLimiter, async (req, res, next) => {
 
 router.get("/reviews", async (req, res, next) => {
   try {
-    const reviews = await Review.find({ approved: true }).sort({ createdAt: -1 }).lean();
+    const reviews = await Reviews.approved();
     res.render("pages/reviews", { title: "Reviews", reviews });
   } catch (e) {
     next(e);
@@ -87,7 +87,7 @@ router.post("/reviews", formLimiter, async (req, res, next) => {
       req.flash("error", "Please write at least a sentence about your experience.");
       return res.redirect("/reviews");
     }
-    await Review.create({ user: req.user._id, name: req.user.name, rating, text });
+    await Reviews.create({ user: req.user._id, name: req.user.name, rating, text });
     req.flash("success", "Thank you! Your review will appear after it is approved.");
     res.redirect("/reviews");
   } catch (e) {

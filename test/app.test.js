@@ -1,9 +1,7 @@
-// HTTP tests that run without a database (DB calls fail fast).
+// HTTP tests for pages and checks that need no database rows.
 const test = require("node:test");
 const assert = require("node:assert");
 const crypto = require("node:crypto");
-const mongoose = require("mongoose");
-mongoose.set("bufferCommands", false);
 const { createApp } = require("../src/app");
 const rzp = require("../src/lib/razorpay");
 

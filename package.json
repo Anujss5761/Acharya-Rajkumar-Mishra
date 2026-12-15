@@ -17,13 +17,16 @@
   "dependencies": {
     "bcryptjs": "^2.4.3",
     "compression": "^1.7.5",
-    "connect-mongo": "^5.1.0",
+    "connect-pg-simple": "^10.0.0",
     "dotenv": "^16.4.7",
     "ejs": "^3.1.10",
     "express": "^4.21.2",
     "express-rate-limit": "^7.5.0",
     "express-session": "^1.18.1",
     "helmet": "^8.0.0",
-    "mongoose": "^8.9.5"
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "pg-mem": "^3.0.14"
   }
 }
