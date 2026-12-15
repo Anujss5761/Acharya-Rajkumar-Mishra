@@ -16,6 +16,15 @@
   });
 })();
 
+// "Copy text" buttons
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-copy]");
+  if (!b) return;
+  var src = document.querySelector(b.getAttribute("data-copy"));
+  if (!src || !navigator.clipboard) return;
+  navigator.clipboard.writeText(src.textContent.trim()).then(function () { b.textContent = "Copied ✓"; });
+});
+
 // Installable app: register the service worker (offline page + cached design files).
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function () {

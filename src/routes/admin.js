@@ -331,6 +331,8 @@ router.get("/settings", async (req, res, next) => {
     res.render("admin/settings", {
       title: "Notifications & settings",
       waProvider: whatsapp.provider(),
+      waTemplate: whatsapp.TEMPLATE_BODY,
+      waTemplateName: process.env.WA_TEMPLATE || "website_alert",
       turnProvider: turn.provider(),
       devices: await require("../models").PushSubs.countForUser(req.user._id)
     });
@@ -341,7 +343,7 @@ router.get("/settings", async (req, res, next) => {
 
 router.post("/settings/whatsapp-test", async (req, res, next) => {
   try {
-    const r = await whatsapp.notifyAdmin(`🔔 Test message from your website (${siteUrl(req)}). WhatsApp booking alerts are working.`);
+    const r = await whatsapp.notifyAdmin(whatsapp.testAlert(siteUrl(req)));
     req.flash(r.ok ? "success" : "error", r.ok ? "Test message sent – check Acharya ji's WhatsApp." : `WhatsApp test failed: ${r.error}`);
     res.redirect("/admin/settings");
   } catch (e) {

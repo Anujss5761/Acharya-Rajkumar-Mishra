@@ -91,7 +91,7 @@ const pages = {
   "chat-user-closed": ["chat/room", base("/account/bookings/y/chat", user, { title: "Chat with Acharya ji", booking: bookings[0], messages: [], asAdmin: false, canSendNow: false, callsOpen: false })],
   "chat-admin": ["chat/room", base("/admin/chats/x", admin, { title: "Chat · Priya Sharma", booking: { ...bookings[2], user: { _id: user._id, name: user.name, email: user.email } }, messages: chatMsgs, asAdmin: true, canSendNow: true, callsOpen: true })],
   "admin-chats": ["admin/chats", base("/admin/chats", admin, { title: "Chats", threads: [{ booking: bookings[2], last: chatMsgs[4], unread: 0 }, { booking: { ...bookings[1], details: { ...details, name: "Rohit Verma" } }, last: chatMsgs[0], unread: 2 }] })],
-  "admin-settings": ["admin/settings", base("/admin/settings", admin, { title: "Notifications & settings", waProvider: "none", turnProvider: "metered", devices: 1 })],
+  "admin-settings": ["admin/settings", base("/admin/settings", admin, { title: "Notifications & settings", waProvider: "none", waTemplate: require("../src/lib/whatsapp").TEMPLATE_BODY, waTemplateName: "website_alert", turnProvider: "metered", devices: 1 })],
   "admin-users": ["admin/users", base("/admin/users", admin, { title: "Users", users: [user, admin], total: 2, p: 1, pages: 2, search: "", query: { q: "" } })],
   "admin-user": ["admin/user", base("/admin/users/x", admin, { title: user.name, u: user, bookings, totalPaid: 2600 })],
   "admin-messages": ["admin/messages", base("/admin/messages", admin, { title: "Messages", messages, total: 2, p: 1, pages: 1, status: "" })],

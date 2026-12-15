@@ -12,17 +12,27 @@
   <div class="card">
     <h3>💬 WhatsApp booking alerts</h3>
     <% if (waProvider === 'none') { %>
-      <p class="alert alert-info" style="margin-top:10px">Not set up yet. Every new booking and payment can be sent to Acharya ji's WhatsApp.</p>
-      <ol class="setup-steps">
-        <li>On Acharya ji's phone, open <b>callmebot.com</b> → WhatsApp → <b>Free API</b> and save the CallMeBot number shown there in contacts.</li>
-        <li>From Acharya ji's WhatsApp, send it: <b>I allow callmebot to send me messages</b></li>
-        <li>The bot replies with an <b>API key</b>.</li>
-        <li>On Render → Environment, add <code>CALLMEBOT_PHONE</code> = <code>+<%= site.whatsapp %></code> (Acharya ji's number) and <code>CALLMEBOT_APIKEY</code> = the key. Save and deploy.</li>
-        <li>Come back here and press <b>Send test message</b>.</li>
-      </ol>
+      <p class="alert alert-info" style="margin-top:10px">Not set up yet. Every new booking and payment can be sent to Acharya ji's WhatsApp using Meta's official WhatsApp Cloud API (free test number, up to 5 numbers).</p>
+      <details class="setup" open>
+        <summary>Set up the official WhatsApp Cloud API (about 30 minutes, once)</summary>
+        <ol class="setup-steps">
+          <li><b>Create the app.</b> On a computer, open <b>developers.facebook.com</b>, log in with Facebook, and register as a developer if asked. <b>My Apps → Create app</b>, name it “Acharya Website”, choose the use case <b>Connect with customers through WhatsApp</b>, and create or pick a business portfolio.</li>
+          <li><b>Add Acharya ji's number as recipient.</b> In the app go to <b>WhatsApp → API Setup</b>. Under <b>To</b>, click <i>Manage phone number list</i> and add <code>+<%= site.whatsapp %></code>. WhatsApp sends him a code – enter it.</li>
+          <li><b>Copy the Phone number ID</b> shown under the test number (<b>From</b>). Not the phone number itself – the long ID.</li>
+          <li><b>Create the message template.</b> Open <b>WhatsApp Manager → Message templates → Create template</b>: category <b>Utility</b>, name <code><%= waTemplateName %></code>, language <b>English</b>. Paste this as the body:
+            <pre class="copy-box" id="waTemplate"><%= waTemplate %></pre>
+            <button class="btn btn-outline btn-sm" type="button" data-copy="#waTemplate">Copy text</button>
+            Add samples: {{1}} <i>new booking #12 from Priya Sharma for Marriage</i>, {{2}} <i>Fee ₹2,300 | Types: Career, Health</i>, {{3}} <i>https://acharyarajkumarmishra.com/admin/bookings/12</i>. Submit – approval usually takes minutes.</li>
+          <li><b>Make a permanent token.</b> <b>business.facebook.com → Business settings → Users → System users → Add</b> (role Admin). Click <b>Add assets</b>, give it your app and the WhatsApp account with full control. Then <b>Generate token</b>, choose the app, expiry <b>Never</b>, and tick <code>whatsapp_business_messaging</code> and <code>whatsapp_business_management</code>. Copy the token (it's shown only once).</li>
+          <li><b>Add to Render → Environment:</b> <code>WA_CLOUD_TOKEN</code> = the token, <code>WA_PHONE_NUMBER_ID</code> = the ID from step 3, <code>WA_ADMIN_TO</code> = <code><%= site.whatsapp %></code>. Save and deploy.</li>
+          <li>Come back here and press <b>Send test message</b>.</li>
+        </ol>
+      </details>
+      <p class="muted small" style="margin-top:12px">Alternative when its sign-up is open again: CallMeBot (free) – set <code>CALLMEBOT_PHONE</code> and <code>CALLMEBOT_APIKEY</code>.</p>
     <% } else { %>
       <p class="muted" style="margin:8px 0 14px">Connected via <b><%= waProvider === 'callmebot' ? 'CallMeBot' : 'WhatsApp Cloud API' %></b>. New bookings and payments are sent to Acharya ji's WhatsApp.</p>
       <form method="post" action="/admin/settings/whatsapp-test"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="btn btn-outline btn-sm" type="submit">Send test message</button></form>
+      <% if (waProvider === 'cloud') { %><p class="muted small" style="margin-top:10px">If the test fails with “template does not exist”, check the template is approved and named <code><%= waTemplateName %></code> in English. “Recipient not in allowed list” means step 2 (adding his number) is missing.</p><% } %>
     <% } %>
   </div>
 

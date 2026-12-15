@@ -81,11 +81,11 @@ sleeping server can't ring the client. Open the admin panel a minute before a sc
 ## WhatsApp alerts & app notifications
 
 **WhatsApp:** every new booking (name, phone, birth details, consultation types, fee, preferred
-mode, problem, link) and every payment is sent to Acharya ji's WhatsApp. Set it up once in
-**Admin → Notifications** (CallMeBot, free): message the CallMeBot number from Acharya ji's
-WhatsApp, then add `CALLMEBOT_PHONE` and `CALLMEBOT_APIKEY` on Render and press *Send test message*.
-For the official WhatsApp Business (Cloud) API instead, set `WA_CLOUD_TOKEN`, `WA_PHONE_NUMBER_ID`,
-`WA_ADMIN_TO` and `WA_TEMPLATE` (an approved template with one `{{1}}` variable).
+mode, problem, link) and every payment is sent to Acharya ji's WhatsApp through Meta's official
+**WhatsApp Cloud API**. The step-by-step setup (app, recipient, `website_alert` template, permanent
+token) is on **Admin → Notifications**; then set `WA_CLOUD_TOKEN`, `WA_PHONE_NUMBER_ID` and
+`WA_ADMIN_TO` on Render and press *Send test message*. Meta's free test number can message up to
+5 verified numbers. (CallMeBot also works when its sign-up is open: `CALLMEBOT_PHONE`, `CALLMEBOT_APIKEY`.)
 
 **App notifications (web push)** – pop-ups even when the app is closed:
 - Admins: new bookings, payments, client messages (turn on in Admin → Notifications, per device)

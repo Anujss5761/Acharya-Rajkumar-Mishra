@@ -372,3 +372,5 @@ body.admin .chat-shell { height: calc(100vh - 140px); margin: 0; max-width: none
 .push-later { background: transparent; color: #cfcae6; border-color: rgba(255, 255, 255, .3); }
 .setup-steps { margin: 12px 0 0 20px; display: grid; gap: 8px; }
 .setup-steps code { background: #f3efe5; padding: 1px 6px; border-radius: 6px; font-size: 14px; }
+.setup summary { cursor: pointer; font-weight: 600; margin: 12px 0 4px; }
+.copy-box { white-space: pre-wrap; background: #f6f1e7; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; font: 14px/1.5 ui-monospace, Menlo, Consolas, monospace; }

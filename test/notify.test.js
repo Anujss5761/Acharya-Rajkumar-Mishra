@@ -248,24 +248,57 @@ test("WhatsApp test button and Cloud API option", async () => {
   const saved = { p: process.env.CALLMEBOT_PHONE, k: process.env.CALLMEBOT_APIKEY };
   delete process.env.CALLMEBOT_PHONE;
   delete process.env.CALLMEBOT_APIKEY;
-  Object.assign(process.env, { WA_CLOUD_TOKEN: "tok", WA_PHONE_NUMBER_ID: "111", WA_ADMIN_TO: "+91 90448 80666", WA_TEMPLATE: "booking_alert" });
+  Object.assign(process.env, { WA_CLOUD_TOKEN: "tok", WA_PHONE_NUMBER_ID: "111", WA_ADMIN_TO: "+91 90448 80666" });
   const calls = [];
   const f = global.fetch;
-  global.fetch = async (url, opts) => { calls.push([String(url), JSON.parse(opts.body), opts.headers.Authorization]); return new Response("{}", { status: 200 }); };
+  let reply = () => new Response(JSON.stringify({ messages: [{ id: "wamid.1" }] }), { status: 200 });
+  global.fetch = async (url, opts) => {
+    if (!String(url).startsWith("https://graph.facebook.com/")) return f(url, opts);
+    calls.push([String(url), JSON.parse(opts.body), opts.headers.Authorization]);
+    return reply();
+  };
   try {
-    const res = await wa.notifyAdmin("line one\nline two");
+    assert.equal(wa.provider(), "cloud");
+    const b = { _id: 12, serviceName: "Marriage", price: 2300, paymentStatus: "unpaid", preferredMode: "video", preferredDate: "",
+      details: { name: "Priya Sharma", phone: "9876543210", email: "", dob: "1996-04-12", tob: "06:45", pob: "Lucknow", city: "Kanpur" },
+      consultItems: [{ name: "Career / Job", price: 1500 }], concern: "When will my career\n\nbecome      stable? 🙏🙏 " + "x".repeat(600) };
+    const res = await wa.notifyAdmin(wa.bookingText(b, "https://acharyarajkumarmishra.com"));
     assert.equal(res.ok, true);
-    assert.equal(calls[0][0], "https://graph.facebook.com/v21.0/111/messages");
-    assert.equal(calls[0][2], "Bearer tok");
-    assert.equal(calls[0][1].to, "919044880666");
-    assert.equal(calls[0][1].template.name, "booking_alert");
-    assert.equal(calls[0][1].template.components[0].parameters[0].text, "line one · line two");
+    const [url, body, auth] = calls[0];
+    assert.equal(url, "https://graph.facebook.com/v23.0/111/messages");
+    assert.equal(auth, "Bearer tok");
+    assert.equal(body.to, "919044880666");
+    assert.equal(body.template.name, "website_alert");
+    assert.equal(body.template.language.code, "en");
+    const params = body.template.components[0].parameters.map((x) => x.text);
+    assert.equal(params.length, 3);
+    assert.equal(params[0], "new booking #12 from Priya Sharma (9876543210) for Marriage");
+    assert.equal(params[2], "https://acharyarajkumarmishra.com/admin/bookings/12");
+    for (const p of params) {
+      assert.ok(!/[\n\t]/.test(p) && !/ {5}/.test(p), "no new lines, tabs or long spaces");
+      assert.ok(!/\p{Extended_Pictographic}/u.test(p), "no emojis");
+    }
+    assert.ok(params[1].length <= 380 && params[1].endsWith("…"));
+    assert.match(params[1], /Fee ₹2,300 \(awaiting payment\) \| Types: Career \/ Job/);
+
+    // Meta's error message is shown on the settings page
+    reply = () => new Response(JSON.stringify({ error: { message: "Recipient phone number not in allowed list", code: 131030 } }), { status: 400 });
+    const bad = await wa.notifyAdmin(wa.testAlert("https://x"));
+    assert.equal(bad.ok, false);
+    assert.match(bad.error, /not in allowed list \(code 131030\)/);
+    assert.match(await (await admin("/admin/settings")).text(), /Connected via <b>WhatsApp Cloud API<\/b>/);
   } finally {
     global.fetch = f;
-    for (const k of ["WA_CLOUD_TOKEN", "WA_PHONE_NUMBER_ID", "WA_ADMIN_TO", "WA_TEMPLATE"]) delete process.env[k];
+    for (const k of ["WA_CLOUD_TOKEN", "WA_PHONE_NUMBER_ID", "WA_ADMIN_TO"]) delete process.env[k];
     process.env.CALLMEBOT_PHONE = saved.p;
     process.env.CALLMEBOT_APIKEY = saved.k;
   }
+  // setup steps shown when nothing is configured
+  delete process.env.CALLMEBOT_PHONE;
+  const setupPage = await (await admin("/admin/settings")).text();
+  assert.match(setupPage, /website_alert/);
+  assert.match(setupPage, /New update from your website: \{\{1\}\}\. Details: \{\{2\}\}\. Open: \{\{3\}\}/);
+  process.env.CALLMEBOT_PHONE = saved.p;
   // not set up → booking still works, nothing thrown
   delete process.env.CALLMEBOT_APIKEY;
   assert.equal((await wa.notifyAdmin("x")).ok, false);
