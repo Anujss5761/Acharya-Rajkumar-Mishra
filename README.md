@@ -55,6 +55,11 @@ test/                npm test – end-to-end tests on in-memory Postgres + rende
 Free Render services sleep after 15 minutes without visitors; the first visit after that takes
 ~30–50 seconds. The Starter plan avoids this.
 
+## Android app
+
+The site is an installable web app (manifest, icons, offline page). To publish it on the
+Play Store as an Android app, follow [ANDROID.md](ANDROID.md).
+
 ## Run locally
 
 ```

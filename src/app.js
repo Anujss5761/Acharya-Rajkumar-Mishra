@@ -37,6 +37,27 @@ function createApp({ sessionStore } = {}) {
     })
   );
   app.use(compression());
+
+  // Installable app: the service worker must always be re-checked so updates reach phones quickly.
+  app.get("/sw.js", (req, res) => {
+    res.set("Cache-Control", "no-cache");
+    res.sendFile(path.join(__dirname, "..", "public", "sw.js"));
+  });
+
+  // Android app (Trusted Web Activity) verification. Set ANDROID_PACKAGE and ANDROID_SHA256
+  // on Render; several fingerprints can be comma-separated (e.g. upload key + Play signing key).
+  app.get("/.well-known/assetlinks.json", (req, res) => {
+    const pkg = (process.env.ANDROID_PACKAGE || "").trim();
+    const prints = (process.env.ANDROID_SHA256 || "")
+      .split(",")
+      .map((s) => s.trim().toUpperCase())
+      .filter((s) => /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(s));
+    const body = pkg && prints.length
+      ? [{ relation: ["delegate_permission/common.handle_all_urls"], target: { namespace: "android_app", package_name: pkg, sha256_cert_fingerprints: prints } }]
+      : [];
+    res.type("application/json").send(JSON.stringify(body));
+  });
+
   app.use(express.static(path.join(__dirname, "..", "public"), { maxAge: isProd ? "7d" : 0 }));
 
   // Razorpay webhook needs the raw body for signature checks, so it is mounted before the parsers.
