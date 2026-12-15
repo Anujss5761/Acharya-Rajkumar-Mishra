@@ -230,3 +230,32 @@ dl.facts dd { font-weight: 500; }
 .wa-float svg { width: 30px; height: 30px; }
 
 .pager { display: flex; gap: 8px; justify-content: center; margin-top: 18px; flex-wrap: wrap; }
+
+/* ---------- consultation form ---------- */
+.req { color: var(--bad); font-weight: 700; }
+.consult-form fieldset { gap: 14px; }
+.choice-group { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.group-label { display: block; width: 100%; font-weight: 600; font-size: 15px; color: #3d3854; margin-bottom: 2px; }
+.group-label .hint { font-weight: 400; color: var(--muted); font-size: 13.5px; }
+.check-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr)); gap: 8px; width: 100%; }
+.pill { display: flex; flex-direction: row; align-items: center; gap: 8px; padding: 10px 14px; border: 1.5px solid #ddd3bf; border-radius: 12px; background: #fff; font-weight: 500; cursor: pointer; min-height: 44px; }
+.pill input { width: 18px; height: 18px; min-height: 0; margin: 0; accent-color: var(--saffron); flex: none; }
+.pill:has(input:checked) { border-color: var(--saffron); background: #fff5ec; }
+.uploads { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+@media (max-width: 640px) { .uploads { grid-template-columns: 1fr; } }
+.upload { border: 1.5px dashed #d8c9a8; border-radius: 14px; padding: 14px; background: #fffdf8; }
+.upload input[type=file] { padding: 8px; min-height: 0; font-size: 14px; background: #fff; }
+.upload .preview { display: flex; align-items: center; gap: 10px; font-weight: 400; font-size: 13.5px; color: var(--muted); min-height: 0; }
+.upload .preview img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line); }
+.declare { background: #fffaf2; }
+.declare .check { align-items: flex-start; }
+.declare .check input { margin-top: 3px; flex: none; }
+.files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 100%), 1fr)); gap: 12px; }
+.file-tile { display: grid; gap: 6px; text-decoration: none; color: var(--ink); font-size: 14px; font-weight: 600; }
+.file-tile img, .file-tile .pdf { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); background: #fff; }
+.file-tile .pdf { display: grid; place-items: center; font-size: 28px; color: var(--bad); background: #fdf2f2; }
+.file-tile span { font-weight: 400; color: var(--muted); font-size: 12.5px; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.tag { background: #f1edff; color: var(--indigo-2); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
+label .lt { display: block; line-height: 1.4; }
+label .lt .hint { margin-left: 4px; }

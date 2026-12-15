@@ -14,7 +14,7 @@ const toUser = (r) =>
     passwordHash: r.password_hash,
     role: r.role,
     active: r.active,
-    birth: { dob: r.dob, tob: r.tob, pob: r.pob, gender: r.gender },
+    birth: { dob: r.dob, tob: r.tob, pob: r.pob, gender: r.gender, city: r.city || "" },
     lastLoginAt: r.last_login_at,
     createdAt: r.created_at
   };
@@ -44,7 +44,10 @@ const toBooking = (r) =>
     price: Number(r.price) || 0,
     status: r.status,
     paymentStatus: r.payment_status,
-    details: { name: r.d_name, email: r.d_email, phone: r.d_phone, dob: r.d_dob, tob: r.d_tob, pob: r.d_pob, gender: r.d_gender },
+    details: { name: r.d_name, email: r.d_email, phone: r.d_phone, dob: r.d_dob, tob: r.d_tob, pob: r.d_pob, gender: r.d_gender, city: r.d_city || "" },
+    consultTypes: r.consult_types ? String(r.consult_types).split("|").filter(Boolean) : [],
+    consultedBefore: r.consulted_before || "",
+    declaration: Boolean(r.declaration),
     concern: r.concern,
     preferredDate: r.preferred_date,
     preferredMode: r.preferred_mode,
@@ -92,9 +95,9 @@ const Users = {
   touchLogin: (id) => query("UPDATE users SET last_login_at = NOW() WHERE id = $1", [id]),
   setPassword: (id, hash) => query("UPDATE users SET password_hash = $2 WHERE id = $1", [id, hash]),
   setRole: (id, role) => query("UPDATE users SET role = $2 WHERE id = $1", [id, role]),
-  updateProfile: (id, { name, phone, dob, tob, pob, gender }) =>
-    query("UPDATE users SET name = $2, phone = $3, dob = $4, tob = $5, pob = $6, gender = $7 WHERE id = $1", [id, name, phone, dob, tob, pob, gender]),
-  saveBirth: (id, { dob, tob, pob, gender }) => query("UPDATE users SET dob = $2, tob = $3, pob = $4, gender = $5 WHERE id = $1", [id, dob, tob, pob, gender]),
+  updateProfile: (id, { name, phone, dob, tob, pob, gender, city = "" }) =>
+    query("UPDATE users SET name = $2, phone = $3, dob = $4, tob = $5, pob = $6, gender = $7, city = $8 WHERE id = $1", [id, name, phone, dob, tob, pob, gender, city]),
+  saveBirth: (id, { dob, tob, pob, gender, city = "" }) => query("UPDATE users SET dob = $2, tob = $3, pob = $4, gender = $5, city = $6 WHERE id = $1", [id, dob, tob, pob, gender, city]),
   setPhoneIfEmpty: (id, phone) => query("UPDATE users SET phone = $2 WHERE id = $1 AND phone = ''", [id, phone]),
   setAccess: (id, { role, active }) => query("UPDATE users SET role = $2, active = $3 WHERE id = $1", [id, role, active]),
   countByRole: async (role) => (await one("SELECT COUNT(*) AS n FROM users WHERE role = $1", [role])).n,
@@ -138,9 +141,10 @@ const Bookings = {
   create: async (b) =>
     toBooking(
       await one(
-        `INSERT INTO bookings (user_id, service_id, service_name, price, status, payment_status, d_name, d_email, d_phone, d_dob, d_tob, d_pob, d_gender, concern, preferred_date, preferred_mode)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16) RETURNING *`,
-        [b.user, b.service, b.serviceName, b.price, b.status, b.paymentStatus, b.details.name, b.details.email, b.details.phone, b.details.dob, b.details.tob, b.details.pob, b.details.gender, b.concern, b.preferredDate, b.preferredMode]
+        `INSERT INTO bookings (user_id, service_id, service_name, price, status, payment_status, d_name, d_email, d_phone, d_dob, d_tob, d_pob, d_gender, concern, preferred_date, preferred_mode, d_city, consult_types, consulted_before, declaration)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20) RETURNING *`,
+        [b.user, b.service, b.serviceName, b.price, b.status, b.paymentStatus, b.details.name, b.details.email, b.details.phone, b.details.dob, b.details.tob, b.details.pob, b.details.gender, b.concern, b.preferredDate, b.preferredMode,
+         b.details.city || "", (b.consultTypes || []).join("|"), b.consultedBefore || "", Boolean(b.declaration)]
       )
     ),
   /** One booking; pass userId to restrict to that user's own bookings. */
@@ -176,6 +180,22 @@ const Bookings = {
     await query("UPDATE bookings SET payment_status = 'paid' WHERE id = $1", [id]);
     // Leave "awaiting payment" without overriding a status the admin already set.
     await query("UPDATE bookings SET status = 'pending' WHERE id = $1 AND status = 'awaiting_payment'", [id]);
+  }
+};
+
+/* ---------- uploaded files ---------- */
+const FILE_META = "id, booking_id, kind, filename, mime, size, created_at";
+const toFile = (r) => r && { _id: r.id, booking: r.booking_id, kind: r.kind, filename: r.filename, mime: r.mime, size: r.size, createdAt: r.created_at };
+
+const Files = {
+  add: (bookingId, f) => query("INSERT INTO booking_files (booking_id, kind, filename, mime, size, data) VALUES ($1,$2,$3,$4,$5,$6)", [bookingId, f.kind, f.filename, f.mime, f.size, f.data]),
+  forBooking: async (bookingId) => (await many(`SELECT ${FILE_META} FROM booking_files WHERE booking_id = $1 ORDER BY id`, [bookingId])).map(toFile),
+  /** File with its bytes; pass userId to restrict to that user's own bookings. */
+  get: async (fileId, bookingId, userId = null) => {
+    const r = userId
+      ? await one("SELECT f.* FROM booking_files f JOIN bookings b ON b.id = f.booking_id WHERE f.id = $1 AND f.booking_id = $2 AND b.user_id = $3", [fileId, bookingId, userId])
+      : await one("SELECT * FROM booking_files WHERE id = $1 AND booking_id = $2", [fileId, bookingId]);
+    return r && { ...toFile(r), data: r.data };
   }
 };
 
@@ -240,4 +260,4 @@ const Reviews = {
   remove: (id) => query("DELETE FROM reviews WHERE id = $1", [id])
 };
 
-module.exports = { BOOKING_STATUSES, toId, Users, Services, Bookings, Payments, Messages, Reviews };
+module.exports = { BOOKING_STATUSES, toId, Users, Services, Bookings, Files, Payments, Messages, Reviews };

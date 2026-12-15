@@ -18,8 +18,13 @@ const services = require("../src/lib/seed").DEFAULT_SERVICES.map(([name, icon, s
 }));
 const user = { _id: id(90), name: "Priya Sharma", email: "priya@example.com", phone: "+91 98765 43210", role: "user", active: true, createdAt: new Date(now - 40 * day), lastLoginAt: new Date(), birth: { dob: "1996-04-12", tob: "06:45", pob: "Lucknow, Uttar Pradesh", gender: "Female" } };
 const admin = { ...user, _id: id(91), name: "Admin", email: "admin@example.com", role: "admin" };
-const details = { name: "Priya Sharma", email: "priya@example.com", phone: "+91 98765 43210", dob: "1996-04-12", tob: "06:45", pob: "Lucknow, Uttar Pradesh", gender: "Female" };
-const mk = (i, s, st, ps, extra = {}) => ({ _id: id(10 + i), user, serviceName: s.name, service: s._id, price: s.price, status: st, paymentStatus: ps, details, concern: "When will my career become stable? Is a job change good this year?", preferredDate: new Date(now + 3 * day).toISOString().slice(0, 10), preferredMode: "whatsapp", createdAt: new Date(now - i * day), adminNotes: "", ...extra });
+const details = { name: "Priya Sharma", email: "priya@example.com", phone: "+91 98765 43210", dob: "1996-04-12", tob: "06:45", pob: "Lucknow, Uttar Pradesh, India", gender: "Female", city: "Kanpur" };
+const files = [
+  { _id: 1, kind: "kundli", filename: "kundli.pdf", mime: "application/pdf", size: 412000 },
+  { _id: 2, kind: "leftHand", filename: "left.jpg", mime: "image/jpeg", size: 238000 },
+  { _id: 3, kind: "rightHand", filename: "right.jpg", mime: "image/jpeg", size: 251000 }
+];
+const mk = (i, s, st, ps, extra = {}) => ({ _id: id(10 + i), user, serviceName: s.name, service: s._id, price: s.price, status: st, paymentStatus: ps, details, concern: "When will my career become stable? Is a job change good this year?", preferredDate: new Date(now + 3 * day).toISOString().slice(0, 10), preferredMode: "whatsapp", consultTypes: ["Career / Job", "Finance / Money"], consultedBefore: "No", declaration: true, createdAt: new Date(now - i * day), adminNotes: "", ...extra });
 const bookings = [
   mk(0, services[0], "awaiting_payment", "unpaid"),
   mk(1, services[2], "pending", "paid"),
@@ -62,13 +67,13 @@ const pages = {
   "error": ["pages/error", base("/x", null, { title: "Page not found", message: "The page you are looking for doesn't exist." })],
   "account": ["account/dashboard", base("/account", user, { title: "My account", bookings: bookings.slice(0, 5), payments: payments.slice(0, 2), birthDone: true, flash: [{ type: "success", text: "Payment successful! Acharya ji's team will contact you to confirm your consultation time." }] })],
   "account-bookings": ["account/bookings", base("/account/bookings", user, { title: "My bookings", bookings, payments })],
-  "account-booking-pay": ["account/booking", base("/account/bookings/x", user, { title: bookings[0].serviceName, booking: bookings[0], payments: [payments[2]] })],
-  "account-booking": ["account/booking", base("/account/bookings/y", user, { title: bookings[2].serviceName, booking: bookings[2], payments: [payments[1]] })],
-  "account-book": ["account/book", base("/account/book/kundli-dosh", user, { title: "Book: Kundli Dosh", service: services[0], form: { ...details, preferredMode: "phone", saveBirth: true } })],
+  "account-booking-pay": ["account/booking", base("/account/bookings/x", user, { title: bookings[0].serviceName, booking: bookings[0], payments: [payments[2]], files })],
+  "account-booking": ["account/booking", base("/account/bookings/y", user, { title: bookings[2].serviceName, booking: bookings[2], payments: [payments[1]], files })],
+  "account-book": ["account/book", base("/account/book/kundli-dosh", user, { title: "Book: Kundli Dosh", service: services[0], form: { ...details, consultTypes: ["Career / Job"], preferredMode: "", saveBirth: true } })],
   "account-profile": ["account/profile", base("/account/profile", user, { title: "My profile", form: { ...user, ...user.birth } })],
   "admin": ["admin/dashboard", base("/admin", admin, { title: "Dashboard", stats: { revenue: 59500, paidCount: 41, monthRevenue: 8700, pending: 3, confirmed: 2, awaiting: 1, newMessages: 1, pendingReviews: 1, users: 37 }, months, maxMonth: 15300, recent: bookings })],
   "admin-bookings": ["admin/bookings", base("/admin/bookings", admin, { title: "Bookings", bookings, total: 6, p: 1, pages: 1, status: "", search: "", statuses: require("../src/models").BOOKING_STATUSES })],
-  "admin-booking": ["admin/booking", base("/admin/bookings/x", admin, { title: "Booking", booking: bookings[2], payments: [payments[1]], statuses: require("../src/models").BOOKING_STATUSES })],
+  "admin-booking": ["admin/booking", base("/admin/bookings/x", admin, { title: "Booking", booking: bookings[2], payments: [payments[1]], files, statuses: require("../src/models").BOOKING_STATUSES })],
   "admin-payments": ["admin/payments", base("/admin/payments", admin, { title: "Payments", payments: payments.slice(0, 2), total: 2, p: 1, pages: 1, status: "paid", month: "", sum: 2600 })],
   "admin-services": ["admin/services", base("/admin/services", admin, { title: "Services & prices", services })],
   "admin-service-form": ["admin/service-form", base("/admin/services/x", admin, { title: "Edit Kundli Dosh", service: services[0], isNew: false })],

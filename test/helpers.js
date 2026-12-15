@@ -6,6 +6,20 @@ async function memoryDb() {
   const mem = newDb();
   const { Pool } = mem.adapters.createPg();
   const pool = new Pool();
+  // pg-mem stores binary (BYTEA) parameters as UTF-8 text, which corrupts files. Real Postgres
+  // (Neon) does not. Test-only shim: round-trip Buffers through base64 so tests see real bytes.
+  const raw = pool.query.bind(pool);
+  const MARK = "b64:";
+  pool.query = async (text, params) => {
+    const enc = Array.isArray(params) ? params.map((p) => (Buffer.isBuffer(p) ? MARK + p.toString("base64") : p)) : params;
+    const res = await raw(text, enc);
+    for (const row of res.rows || []) {
+      for (const [k, v] of Object.entries(row)) {
+        if (Buffer.isBuffer(v) && v.slice(0, 4).toString() === MARK) row[k] = Buffer.from(v.slice(4).toString(), "base64");
+      }
+    }
+    return res;
+  };
   db.setPool(pool);
   await db.migrate();
   return { mem, pool };
@@ -33,6 +47,14 @@ function client(base) {
     const html = await (await go(tokenPage)).text();
     const meta = (html.match(/name="csrf-token" content="([a-f0-9]+)"/) || [])[1] || t;
     return go(path, { method: "POST", headers: { "content-type": "application/json", "x-csrf-token": meta }, body: JSON.stringify(body) });
+  };
+  // multipart form (file uploads). files: { field: { data: Buffer, name, type } }
+  go.multipart = async (path, fields, files = {}, tokenPage) => {
+    const fd = new FormData();
+    fd.append("_csrf", await go.token(tokenPage || path));
+    for (const [k, v] of Object.entries(fields)) for (const one of [].concat(v)) fd.append(k, one);
+    for (const [k, f] of Object.entries(files)) fd.append(k, new Blob([f.data], { type: f.type || "application/octet-stream" }), f.name || k);
+    return go(path, { method: "POST", body: fd });
   };
   go.reset = () => (jar = {});
   return go;

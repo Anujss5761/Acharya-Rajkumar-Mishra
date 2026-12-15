@@ -1,6 +1,6 @@
 const express = require("express");
 const { requireAdmin } = require("../middleware/auth");
-const { toId, Users, Services, Bookings, Payments, Messages, Reviews, BOOKING_STATUSES } = require("../models");
+const { toId, Users, Services, Bookings, Files, Payments, Messages, Reviews, BOOKING_STATUSES } = require("../models");
 const { str, slugify } = require("../lib/helpers");
 
 const router = express.Router();
@@ -81,8 +81,27 @@ router.get("/bookings/:id", async (req, res, next) => {
     if (!id) return next();
     const booking = await Bookings.get(id);
     if (!booking) return next();
-    const payments = await Payments.forBooking(id);
-    res.render("admin/booking", { title: "Booking", booking, payments, statuses: BOOKING_STATUSES });
+    const [payments, files] = await Promise.all([Payments.forBooking(id), Files.forBooking(id)]);
+    res.render("admin/booking", { title: "Booking", booking, payments, files, statuses: BOOKING_STATUSES });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.get("/bookings/:id/files/:fileId", async (req, res, next) => {
+  try {
+    const id = toId(req.params.id);
+    const fileId = toId(req.params.fileId);
+    if (!id || !fileId) return next();
+    const file = await Files.get(fileId, id);
+    if (!file) return next();
+    res.set({
+      "Content-Type": file.mime,
+      "Content-Length": String(file.data.length),
+      "Content-Disposition": `${req.query.download ? "attachment" : "inline"}; filename="${file.filename.replace(/"/g, "")}"`,
+      "Cache-Control": "private, max-age=3600"
+    });
+    res.end(file.data);
   } catch (e) {
     next(e);
   }

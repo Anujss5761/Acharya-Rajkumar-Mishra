@@ -40,10 +40,26 @@ function csrf(req, res, next) {
   if (!req.session.csrfToken) req.session.csrfToken = crypto.randomBytes(24).toString("hex");
   res.locals.csrfToken = req.session.csrfToken;
   if (["GET", "HEAD", "OPTIONS"].includes(req.method)) return next();
-  const sent = (req.body && req.body._csrf) || req.get("x-csrf-token");
+  // File-upload forms: the body is only read later by the upload handler, which calls
+  // req.checkCsrf(). Only the booking form may send files.
+  if (req.is("multipart/form-data")) {
+    if (!MULTIPART_PATHS.some((rx) => rx.test(req.path))) return reject(req, res);
+    req.checkCsrf = () => tokenMatches(req, req.body && req.body._csrf);
+    return next();
+  }
+  if (tokenMatches(req, (req.body && req.body._csrf) || req.get("x-csrf-token"))) return next();
+  return reject(req, res);
+}
+
+const MULTIPART_PATHS = [/^\/account\/book\/[^/]+$/];
+
+function tokenMatches(req, sent) {
   const a = Buffer.from(String(sent || ""));
-  const b = Buffer.from(req.session.csrfToken);
-  if (a.length === b.length && crypto.timingSafeEqual(a, b)) return next();
+  const b = Buffer.from(String(req.session.csrfToken || ""));
+  return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
+}
+
+function reject(req, res) {
   if (req.accepts(["html", "json"]) === "json" || req.is("application/json")) {
     return res.status(403).json({ ok: false, error: "Session expired. Please refresh the page." });
   }

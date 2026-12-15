@@ -124,6 +124,23 @@ const SCHEMA = [
     approved BOOLEAN NOT NULL DEFAULT FALSE,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
+  // v2.1 – consultation form fields (added to existing databases automatically)
+  `ALTER TABLE users ADD COLUMN IF NOT EXISTS city TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS d_city TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS consult_types TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS consulted_before TEXT NOT NULL DEFAULT ''`,
+  `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS declaration BOOLEAN NOT NULL DEFAULT FALSE`,
+  `CREATE TABLE IF NOT EXISTS booking_files (
+    id SERIAL PRIMARY KEY,
+    booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    filename TEXT NOT NULL DEFAULT '',
+    mime TEXT NOT NULL,
+    size INTEGER NOT NULL,
+    data BYTEA NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE INDEX IF NOT EXISTS booking_files_booking_idx ON booking_files(booking_id)`,
   `CREATE INDEX IF NOT EXISTS bookings_user_idx ON bookings(user_id)`,
   `CREATE INDEX IF NOT EXISTS bookings_status_idx ON bookings(status)`,
   `CREATE INDEX IF NOT EXISTS payments_booking_idx ON payments(booking_id)`,

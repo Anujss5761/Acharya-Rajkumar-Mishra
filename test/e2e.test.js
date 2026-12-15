@@ -20,8 +20,20 @@ let orderSeq = 0;
 razorpay.createOrder = async ({ amountPaise }) => ({ id: `order_T${++orderSeq}`, amount: amountPaise, currency: "INR" });
 const sign = (orderId, paymentId) => crypto.createHmac("sha256", process.env.RAZORPAY_KEY_SECRET).update(`${orderId}|${paymentId}`).digest("hex");
 const loc = (r) => r.headers.get("location");
+const sharp = require("sharp");
+let JPG;
+const palm = () => ({ data: JPG, name: "palm.jpg", type: "image/jpeg" });
+const consultForm = (extra = {}) => ({
+  name: "Priya Sharma", phone: "9876543210", email: "priya@example.com", gender: "Female",
+  dob: "1996-04-12", tob: "06:45", pob: "Lucknow, Uttar Pradesh, India", city: "Kanpur",
+  consultTypes: ["Career / Job", "Finance / Money"], concern: "When will my career become stable?",
+  consultedBefore: "No", preferredMode: "whatsapp", declaration: "on", ...extra
+});
+const book = (go, slug, extra = {}, files = { leftHand: palm(), rightHand: palm() }) =>
+  go.multipart(`/account/book/${slug}`, consultForm(extra), files, `/account/book/${slug}`);
 
 test.before(async () => {
+  JPG = await sharp({ create: { width: 3000, height: 2000, channels: 3, background: "#c98a5a" } }).jpeg({ quality: 95 }).toBuffer();
   await memoryDb();
   assert.equal(await ensureServices(), 12);
   assert.ok(await ensureAdmin());
@@ -71,25 +83,103 @@ test("admin logs in, normal user cannot open admin", async () => {
   assert.equal((await user("/admin")).status, 403);
 });
 
-test("booking a fee-on-request service needs no payment", async () => {
+test("consultation form: all sections, uploads, saved details", async () => {
   let r = await user("/account/book/numerology");
   assert.equal(r.status, 200);
   const page = await r.text();
-  assert.match(page, /Send booking request/);
+  assert.match(page, /Guru Jii Astrology Consultation Form/);
+  assert.match(page, /enctype="multipart\/form-data"/);
+  for (const s of ["Personal details", "Birth details", "Kundli &amp; palm images", "Problem / consultation details", "Final confirmation", "Foreign Travel", "Spiritual Guidance"]) assert.ok(page.includes(s), s);
 
-  r = await user.form("/account/book/numerology", { name: "Priya Sharma", phone: "9876543210", dob: "1996-04-12", tob: "06:45", pob: "Lucknow", gender: "Female", preferredMode: "whatsapp", concern: "Lucky number?", saveBirth: "on" }, "/account/book/numerology");
-  assert.equal(r.status, 302);
-  const b = await db.one("SELECT * FROM bookings WHERE service_name = 'Numerology'");
+  const pdf = Buffer.from("%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF");
+  r = await book(user, "numerology", { saveBirth: "on" }, { kundli: { data: pdf, name: "my kundli.pdf", type: "application/pdf" }, leftHand: palm(), rightHand: palm(), photo: palm() });
+  assert.equal(r.status, 302, await r.text().catch(() => ""));
+  const id = Number(loc(r).match(/bookings\/(\d+)/)[1]);
+  const b = await db.one("SELECT * FROM bookings WHERE id = $1", [id]);
   assert.equal(b.status, "pending");
   assert.equal(b.payment_status, "not_required");
-  const u = await db.one("SELECT * FROM users WHERE email = 'priya@example.com'");
-  assert.equal(u.dob, "1996-04-12"); // birth details saved to profile
-  assert.equal(u.pob, "Lucknow");
+  assert.equal(b.d_city, "Kanpur");
+  assert.equal(b.consult_types, "Career / Job|Finance / Money");
+  assert.equal(b.consulted_before, "No");
+  assert.equal(b.preferred_mode, "whatsapp");
+  assert.equal(b.declaration, true);
 
-  // validation
-  r = await user.form("/account/book/numerology", { name: "", phone: "x", dob: "", pob: "" }, "/account/book/numerology");
+  const files = await db.many("SELECT id, kind, mime, size FROM booking_files WHERE booking_id = $1 ORDER BY id", [id]);
+  assert.deepEqual(files.map((f) => f.kind), ["kundli", "leftHand", "rightHand", "photo"]);
+  assert.equal(files[0].mime, "application/pdf");
+  assert.equal(files[1].mime, "image/jpeg");
+  assert.ok(files[1].size < JPG.length / 3, "photos are compressed");
+  const meta = await sharp((await db.one("SELECT data FROM booking_files WHERE id = $1", [files[1].id])).data).metadata();
+  assert.equal(meta.width, 1600);
+
+  // user sees answers and can open their files
+  const detail = await (await user(`/account/bookings/${id}`)).text();
+  for (const s of ["Kanpur", "Career / Job", "Left hand", "Right hand", "Previous kundli"]) assert.ok(detail.includes(s), s);
+  const img = await user(`/account/bookings/${id}/files/${files[1].id}`);
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get("content-type"), "image/jpeg");
+  assert.equal((await sharp(Buffer.from(await img.arrayBuffer())).metadata()).format, "jpeg");
+  const pdfRes = await user(`/account/bookings/${id}/files/${files[0].id}`);
+  assert.equal(pdfRes.headers.get("content-type"), "application/pdf");
+  assert.ok(Buffer.from(await pdfRes.arrayBuffer()).equals(pdf), "PDF comes back byte-for-byte");
+
+  const u = await db.one("SELECT * FROM users WHERE email = 'priya@example.com'");
+  assert.equal(u.city, "Kanpur");
+  assert.equal(u.pob, "Lucknow, Uttar Pradesh, India");
+});
+
+test("consultation form: required fields, declaration and file checks", async () => {
+  const before = (await db.one("SELECT COUNT(*) AS n FROM bookings")).n;
+  let r = await user.multipart("/account/book/numerology", { name: "", phone: "x", email: "bad" }, {}, "/account/book/numerology");
   assert.equal(r.status, 400);
-  assert.match(await r.text(), /valid phone/);
+  const html = await r.text();
+  for (const s of ["valid mobile", "valid email", "select your gender", "time of birth", "current city", "at least one consultation type", "describe your problem", "consulted an astrologer", "how you&#39;d like", "tick the declaration", "left hand image", "right hand image"]) assert.ok(html.includes(s), s);
+  assert.match(html, /choose your images again/);
+
+  r = await book(user, "numerology", { declaration: "" });
+  assert.equal(r.status, 400);
+  r = await book(user, "numerology", { consultTypes: ["Not a real type"] });
+  assert.equal(r.status, 400);
+  // a text file renamed to .jpg is rejected
+  r = await book(user, "numerology", {}, { leftHand: { data: Buffer.from("hello world, not an image"), name: "x.jpg", type: "image/jpeg" }, rightHand: palm() });
+  assert.equal(r.status, 400);
+  assert.match(await r.text(), /please upload a photo/);
+  // PDF not allowed for palm photos
+  r = await book(user, "numerology", {}, { leftHand: { data: Buffer.from("%PDF-1.4 xx"), name: "a.pdf", type: "application/pdf" }, rightHand: palm() });
+  assert.equal(r.status, 400);
+  // iPhone HEIC gets a clear message
+  const heic = Buffer.concat([Buffer.from([0, 0, 0, 24]), Buffer.from("ftypheic"), Buffer.alloc(20)]);
+  r = await book(user, "numerology", {}, { leftHand: { data: heic, name: "IMG_1.HEIC", type: "image/heic" }, rightHand: palm() });
+  assert.match(await r.text(), /Most Compatible/);
+  // over 10 MB
+  r = await book(user, "numerology", {}, { leftHand: { data: Buffer.alloc(11 * 1024 * 1024, 1), name: "big.jpg", type: "image/jpeg" }, rightHand: palm() });
+  assert.equal(r.status, 400);
+  assert.match(await r.text(), /larger than 10 MB/);
+  assert.equal((await db.one("SELECT COUNT(*) AS n FROM bookings")).n, before, "nothing saved on errors");
+});
+
+test("upload form is protected against cross-site posts", async () => {
+  const fd = new FormData();
+  for (const [k, v] of Object.entries(consultForm())) for (const one of [].concat(v)) fd.append(k, one);
+  fd.append("_csrf", "0".repeat(48));
+  const r = await user("/account/book/numerology", { method: "POST", body: fd });
+  assert.equal(r.status, 403);
+  // multipart is refused on any other form
+  const fd2 = new FormData();
+  fd2.append("_csrf", await user.token("/account"));
+  assert.equal((await user("/logout", { method: "POST", body: fd2 })).status, 403);
+});
+
+test("files are private to the owner and admins", async () => {
+  const f = await db.one("SELECT id, booking_id FROM booking_files ORDER BY id LIMIT 1");
+  const stranger = client(base);
+  await stranger.form("/register", { name: "Mohan", email: "mohan@example.com", password: "mohan-pass-1" });
+  assert.equal((await stranger(`/account/bookings/${f.booking_id}/files/${f.id}`)).status, 404);
+  assert.equal(loc(await fetch(base + `/account/bookings/${f.booking_id}/files/${f.id}`, { redirect: "manual" })), "/login");
+  const r = await admin(`/admin/bookings/${f.booking_id}/files/${f.id}`);
+  assert.equal(r.status, 200);
+  const page = await (await admin(`/admin/bookings/${f.booking_id}`)).text();
+  for (const s of ["Kanpur", "Finance / Money", "Consulted before", "Confirmed by client", "Right hand"]) assert.ok(page.includes(s), s);
 });
 
 test("admin sets a price; user books and pays with Razorpay", async () => {
@@ -98,7 +188,7 @@ test("admin sets a price; user books and pays with Razorpay", async () => {
   assert.equal(loc(r), "/admin/services");
   assert.match(await (await fetch(base + "/services")).text(), /₹2,100/);
 
-  r = await user.form("/account/book/kundli-dosh", { name: "Priya Sharma", phone: "9876543210", dob: "1996-04-12", tob: "06:45", pob: "Lucknow", preferredMode: "phone" }, "/account/book/kundli-dosh");
+  r = await book(user, "kundli-dosh");
   assert.match(loc(r), /^\/account\/bookings\/\d+\?pay=1$/);
   const bookingId = Number(loc(r).match(/(\d+)\?/)[1]);
   const page = await (await user(`/account/bookings/${bookingId}?pay=1`)).text();
@@ -141,7 +231,7 @@ test("admin sets a price; user books and pays with Razorpay", async () => {
 });
 
 test("webhook marks a payment paid even if the browser closed", async () => {
-  const r0 = await user.form("/account/book/kundli-dosh", { name: "Priya", phone: "9876543210", dob: "1996-04-12", pob: "Lucknow" }, "/account/book/kundli-dosh");
+  const r0 = await book(user, "kundli-dosh");
   const bookingId = Number(loc(r0).match(/(\d+)\?/)[1]);
   const o = await (await user.json("/api/payments/order", { bookingId }, `/account/bookings/${bookingId}`)).json();
   const body = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_WH1", order_id: o.orderId } } } });
@@ -161,7 +251,7 @@ test("users only see their own bookings", async () => {
 });
 
 test("cancel an unpaid booking", async () => {
-  await user.form("/account/book/marriage", { name: "Priya", phone: "9876543210", dob: "1996-04-12", pob: "Lucknow" }, "/account/book/marriage");
+  await book(user, "marriage");
   const b = await db.one("SELECT id FROM bookings WHERE service_name = 'Marriage'");
   await user.form(`/account/bookings/${b.id}/cancel`, {}, `/account/bookings/${b.id}`);
   assert.equal((await db.one("SELECT status FROM bookings WHERE id = $1", [b.id])).status, "cancelled");
@@ -238,9 +328,11 @@ test("reviews appear only after approval", async () => {
 });
 
 test("profile and password change", async () => {
-  let r = await user.form("/account/profile", { name: "Priya S", phone: "9876543210", dob: "1996-04-12", tob: "07:00", pob: "Kanpur", gender: "Female" }, "/account/profile");
+  let r = await user.form("/account/profile", { name: "Priya S", phone: "9876543210", dob: "1996-04-12", tob: "07:00", pob: "Kanpur", city: "Lucknow", gender: "Female" }, "/account/profile");
   assert.equal(loc(r), "/account/profile");
-  assert.equal((await db.one("SELECT pob FROM users WHERE email='priya@example.com'")).pob, "Kanpur");
+  const prof = await db.one("SELECT pob, city FROM users WHERE email='priya@example.com'");
+  assert.equal(prof.pob, "Kanpur");
+  assert.equal(prof.city, "Lucknow");
   await user.form("/account/password", { current: "secret-123", password: "new-secret-456" }, "/account/profile");
   r = await client(base).form("/login", { email: "priya@example.com", password: "new-secret-456" });
   assert.equal(loc(r), "/account");

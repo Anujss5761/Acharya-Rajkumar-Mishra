@@ -1,41 +1,91 @@
 <%- include('../partials/head') %>
-<div class="page-head"><div class="wrap"><h1>Book: <%= service.name %></h1><p><%= service.summary %> · <b style="color:var(--gold-l)"><%= service.price > 0 ? money(service.price) : 'Fee on request' %></b></p></div></div>
+<div class="page-head"><div class="wrap"><h1>🔱 Guru Jii Astrology Consultation Form</h1><p><%= service.name %> · <b style="color:var(--gold-l)"><%= service.price > 0 ? money(service.price) : 'Fee on request' %></b></p></div></div>
 <section style="padding-top:36px">
-  <form class="narrow card form" method="post" action="/account/book/<%= service.slug %>" novalidate>
+  <form class="narrow card form consult-form" method="post" action="/account/book/<%= service.slug %>" enctype="multipart/form-data" id="bookForm" novalidate>
     <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <p class="muted">Please fill all details carefully for accurate astrology analysis and guidance. Upload clear images and complete birth details. Fields marked <span class="req">*</span> are required.</p>
     <%- include('../partials/errors') %>
+    <% if (typeof filesLost !== 'undefined' && filesLost) { %><div class="alert alert-info">For your security, please choose your images again before sending.</div><% } %>
+    <% var sel = function (a, b) { return a === b ? 'selected' : ''; }; var chk = function (c) { return c ? 'checked' : ''; }; %>
+
     <fieldset>
-      <legend>Who is the consultation for?</legend>
-      <label>Full name<input name="name" value="<%= form.name || '' %>" required maxlength="80"></label>
+      <legend>1 · Personal details</legend>
+      <label><span class="lt">Full name <span class="req">*</span></span><input name="name" value="<%= form.name || '' %>" required maxlength="80" autocomplete="name"></label>
       <div class="two">
-        <label>Phone / WhatsApp<input type="tel" name="phone" value="<%= form.phone || '' %>" required maxlength="20"></label>
-        <label>Email<input type="email" name="email" value="<%= form.email || '' %>" maxlength="120"></label>
+        <label><span class="lt">Mobile number <span class="req">*</span></span><input type="tel" name="phone" value="<%= form.phone || '' %>" required maxlength="20" autocomplete="tel" inputmode="tel"></label>
+        <label><span class="lt">Email address <span class="req">*</span></span><input type="email" name="email" value="<%= form.email || '' %>" required maxlength="120" autocomplete="email"></label>
+      </div>
+      <div class="choice-group" role="radiogroup" aria-label="Gender">
+        <span class="group-label">Gender <span class="req">*</span></span>
+        <% ['Male','Female','Other'].forEach(function (g) { %>
+          <label class="pill"><input type="radio" name="gender" value="<%= g %>" <%= chk(form.gender === g) %> required> <%= g %></label>
+        <% }) %>
       </div>
     </fieldset>
+
     <fieldset>
-      <legend>Birth details</legend>
-      <div class="three">
-        <label>Date of birth<input type="date" name="dob" value="<%= form.dob || '' %>" required></label>
-        <label>Time of birth <span class="hint">As exact as possible</span><input type="time" name="tob" value="<%= form.tob || '' %>"></label>
-        <label>Gender
-          <select name="gender"><option value="">Select</option><% ['Male','Female','Other'].forEach(function (g) { %><option <%= form.gender === g ? 'selected' : '' %>><%= g %></option><% }) %></select>
+      <legend>2 · Birth details</legend>
+      <div class="two">
+        <label><span class="lt">Date of birth <span class="req">*</span></span><input type="date" name="dob" value="<%= form.dob || '' %>" required></label>
+        <label><span class="lt">Time of birth <span class="req">*</span> <span class="hint">As exact as possible</span></span><input type="time" name="tob" value="<%= form.tob || '' %>" required></label>
+      </div>
+      <label><span class="lt">Place of birth <span class="req">*</span> <span class="hint">City, State, Country</span></span><input name="pob" value="<%= form.pob || '' %>" required maxlength="120" placeholder="e.g. Kanpur, Uttar Pradesh, India"></label>
+      <label><span class="lt">Current city <span class="req">*</span></span><input name="city" value="<%= form.city || '' %>" required maxlength="120"></label>
+      <label class="check"><input type="checkbox" name="saveBirth" <%= chk(form.saveBirth) %>> Save these details to my profile for next time</label>
+    </fieldset>
+
+    <fieldset>
+      <legend>3 · Kundli &amp; palm images</legend>
+      <p class="muted small">Take photos in good light with the whole palm visible. Photos are reduced in size automatically. Max 10 MB each.</p>
+      <div class="uploads">
+        <label class="upload"><span class="lt">Previous kundli / horoscope <span class="hint">Optional · PDF or image</span></span>
+          <input type="file" name="kundli" accept="application/pdf,image/jpeg,image/png,image/webp">
+          <span class="preview" aria-live="polite"></span>
+        </label>
+        <label class="upload"><span class="lt">Left hand image <span class="req">*</span> <span class="hint">Clear palm photo</span></span>
+          <input type="file" name="leftHand" accept="image/jpeg,image/png,image/webp" required>
+          <span class="preview" aria-live="polite"></span>
+        </label>
+        <label class="upload"><span class="lt">Right hand image <span class="req">*</span> <span class="hint">Clear palm photo</span></span>
+          <input type="file" name="rightHand" accept="image/jpeg,image/png,image/webp" required>
+          <span class="preview" aria-live="polite"></span>
+        </label>
+        <label class="upload"><span class="lt">Recent photograph <span class="hint">Optional</span></span>
+          <input type="file" name="photo" accept="image/jpeg,image/png,image/webp">
+          <span class="preview" aria-live="polite"></span>
         </label>
       </div>
-      <label>Place of birth <span class="hint">City, state</span><input name="pob" value="<%= form.pob || '' %>" required maxlength="120"></label>
-      <label class="check"><input type="checkbox" name="saveBirth" <%= form.saveBirth ? 'checked' : '' %>> Save these birth details to my profile</label>
     </fieldset>
+
     <fieldset>
-      <legend>Your consultation</legend>
-      <div class="two">
-        <label>Preferred date <span class="hint">Optional</span><input type="date" name="preferredDate" value="<%= form.preferredDate || '' %>"></label>
-        <label>How would you like to talk?
-          <select name="preferredMode"><% Object.keys(MODE_LABELS).forEach(function (m) { %><option value="<%= m %>" <%= form.preferredMode === m ? 'selected' : '' %>><%= MODE_LABELS[m] %></option><% }) %></select>
-        </label>
+      <legend>4 · Problem / consultation details</legend>
+      <div class="choice-group">
+        <span class="group-label">Select consultation type <span class="req">*</span> <span class="hint">Choose all that apply</span></span>
+        <div class="check-grid">
+          <% CONSULT_TYPES.forEach(function (c) { %>
+            <label class="pill"><input type="checkbox" name="consultTypes" value="<%= c %>" <%= chk((form.consultTypes || []).indexOf(c) > -1) %>> <%= c %></label>
+          <% }) %>
+        </div>
       </div>
-      <label>Your question or concern <span class="hint">Optional</span><textarea name="concern" maxlength="1500"><%= form.concern || '' %></textarea></label>
+      <label><span class="lt">Describe your problem / query <span class="req">*</span> <span class="hint">Explain your issue in detail for better guidance</span></span><textarea name="concern" maxlength="3000" required rows="6"><%= form.concern || '' %></textarea></label>
+      <div class="choice-group">
+        <span class="group-label">Have you consulted any astrologer before? <span class="req">*</span></span>
+        <% ['Yes','No'].forEach(function (v) { %><label class="pill"><input type="radio" name="consultedBefore" value="<%= v %>" <%= chk(form.consultedBefore === v) %> required> <%= v %></label><% }) %>
+      </div>
+      <div class="choice-group">
+        <span class="group-label">Preferred consultation mode <span class="req">*</span></span>
+        <% FORM_MODES.forEach(function (m) { %><label class="pill"><input type="radio" name="preferredMode" value="<%= m %>" <%= chk(form.preferredMode === m) %> required> <%= MODE_LABELS[m] %></label><% }) %>
+      </div>
+      <label><span class="lt">Preferred date <span class="hint">Optional</span></span><input type="date" name="preferredDate" value="<%= form.preferredDate || '' %>"></label>
     </fieldset>
-    <button class="btn btn-primary" type="submit"><%= service.price > 0 ? 'Continue to payment · ' + money(service.price) : 'Send booking request' %></button>
+
+    <fieldset class="declare">
+      <legend>Final confirmation</legend>
+      <label class="check"><input type="checkbox" name="declaration" <%= chk(form.declaration) %> required> <span>I confirm that all details provided are correct to the best of my knowledge. <span class="req">*</span></span></label>
+    </fieldset>
+
+    <button class="btn btn-primary" type="submit" id="bookSubmit"><%= service.price > 0 ? 'Submit & continue to payment · ' + money(service.price) : 'Submit consultation form' %></button>
     <% if (!(service.price > 0)) { %><p class="muted small">The fee for this service is shared when the team calls you.</p><% } %>
   </form>
 </section>
-<%- include('../partials/foot') %>
+<%- include('../partials/foot', { scripts: ['/js/book.js'] }) %>

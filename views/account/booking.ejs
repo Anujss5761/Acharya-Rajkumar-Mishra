@@ -22,11 +22,28 @@
         <dt>Preferred date</dt><dd><%= booking.preferredDate ? fmtDate(booking.preferredDate) : 'Any' %></dd>
         <dt>Mode</dt><dd><%= MODE_LABELS[booking.preferredMode] %></dd>
         <dt>Name</dt><dd><%= booking.details.name %></dd>
-        <dt>Phone</dt><dd><%= booking.details.phone %></dd>
+        <dt>Mobile</dt><dd><%= booking.details.phone %></dd>
+        <% if (booking.details.email) { %><dt>Email</dt><dd><%= booking.details.email %></dd><% } %>
         <dt>Birth</dt><dd><%= fmtDate(booking.details.dob) %><%= booking.details.tob ? ', ' + booking.details.tob : '' %> · <%= booking.details.pob %></dd>
-        <% if (booking.concern) { %><dt>Your question</dt><dd style="white-space:pre-line"><%= booking.concern %></dd><% } %>
+        <% if (booking.details.city) { %><dt>Current city</dt><dd><%= booking.details.city %></dd><% } %>
+        <% if (booking.consultTypes.length) { %><dt>Consultation for</dt><dd><div class="tags"><% booking.consultTypes.forEach(function (c) { %><span class="tag"><%= c %></span><% }) %></div></dd><% } %>
+        <% if (booking.consultedBefore) { %><dt>Consulted before</dt><dd><%= booking.consultedBefore %></dd><% } %>
+        <% if (booking.concern) { %><dt>Your problem / query</dt><dd style="white-space:pre-line"><%= booking.concern %></dd><% } %>
       </dl>
     </div>
+    <% if (typeof files !== 'undefined' && files.length) { %>
+    <div class="card">
+      <h3 style="margin-bottom:12px">Kundli &amp; palm images</h3>
+      <div class="files-grid">
+        <% files.forEach(function (f) { var u = '/account/bookings/' + booking._id + '/files/' + f._id; %>
+          <a class="file-tile" href="<%= u %>" target="_blank" rel="noopener">
+            <% if (f.mime === 'application/pdf') { %><div class="pdf">PDF</div><% } else { %><img src="<%= u %>" alt="<%= FILE_LABELS[f.kind] || f.kind %>" loading="lazy"><% } %>
+            <%= FILE_LABELS[f.kind] || f.kind %><span><%= f.filename %> · <%= Math.max(1, Math.round(f.size / 1024)) %> KB</span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+    <% } %>
     <% if (payments.length) { %>
     <div class="table-wrap"><table>
       <thead><tr><th>Payment</th><th>Amount</th><th>Status</th><th>Payment ID</th></tr></thead>

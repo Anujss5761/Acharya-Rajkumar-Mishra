@@ -15,7 +15,22 @@ const STATUS_LABELS = {
   replied: "Replied"
 };
 
-const MODE_LABELS = { phone: "Phone call", whatsapp: "WhatsApp", video: "Video call", in_person: "In person" };
+const MODE_LABELS = { phone: "Phone call", whatsapp: "WhatsApp chat", video: "Video call", in_person: "In person" };
+const FORM_MODES = ["phone", "whatsapp", "video"];
+
+const CONSULT_TYPES = [
+  "Marriage / Relationship",
+  "Career / Job",
+  "Business Growth",
+  "Finance / Money",
+  "Health",
+  "Education",
+  "Family Issues",
+  "Property",
+  "Foreign Travel",
+  "Spiritual Guidance",
+  "Other"
+];
 
 function money(rupees) {
   const n = Number(rupees) || 0;
@@ -55,4 +70,6 @@ function isPhone(v) {
   return /^[+0-9 ()-]{7,20}$/.test(String(v || ""));
 }
 
-module.exports = { STATUS_LABELS, MODE_LABELS, money, fmtDate, slugify, escapeRegex, str, isEmail, isPhone };
+const FILE_LABELS = { kundli: "Previous kundli", leftHand: "Left hand", rightHand: "Right hand", photo: "Recent photo" };
+
+module.exports = { FILE_LABELS, STATUS_LABELS, MODE_LABELS, FORM_MODES, CONSULT_TYPES, money, fmtDate, slugify, escapeRegex, str, isEmail, isPhone };

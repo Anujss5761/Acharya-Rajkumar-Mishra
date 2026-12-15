@@ -18,7 +18,10 @@
           <select name="gender"><option value="">Select</option><% ['Male','Female','Other'].forEach(function (g) { %><option <%= form.gender === g ? 'selected' : '' %>><%= g %></option><% }) %></select>
         </label>
       </div>
-      <label>Place of birth<input name="pob" value="<%= form.pob || '' %>" maxlength="120"></label>
+      <div class="two">
+        <label>Place of birth<input name="pob" value="<%= form.pob || '' %>" maxlength="120"></label>
+        <label>Current city<input name="city" value="<%= form.city || '' %>" maxlength="120"></label>
+      </div>
       <button class="btn btn-primary" type="submit">Save profile</button>
     </form>
     <form class="card form" method="post" action="/account/password">

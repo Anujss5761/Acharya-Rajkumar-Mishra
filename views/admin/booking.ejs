@@ -12,12 +12,29 @@
         <dt>Time of birth</dt><dd><%= booking.details.tob || '—' %></dd>
         <dt>Place of birth</dt><dd><%= booking.details.pob %></dd>
         <dt>Gender</dt><dd><%= booking.details.gender || '—' %></dd>
+        <dt>Current city</dt><dd><%= booking.details.city || '—' %></dd>
         <dt>Preferred</dt><dd><%= booking.preferredDate ? fmtDate(booking.preferredDate) : 'Any date' %> · <%= MODE_LABELS[booking.preferredMode] %></dd>
+        <dt>Consultation for</dt><dd><% if (booking.consultTypes.length) { %><div class="tags"><% booking.consultTypes.forEach(function (c) { %><span class="tag"><%= c %></span><% }) %></div><% } else { %>—<% } %></dd>
+        <dt>Consulted before</dt><dd><%= booking.consultedBefore || '—' %></dd>
+        <dt>Declaration</dt><dd><%= booking.declaration ? 'Confirmed by client' : '—' %></dd>
         <dt>Booked</dt><dd><%= fmtDate(booking.createdAt, true) %></dd>
         <dt>Account</dt><dd><% if (booking.user) { %><a href="/admin/users/<%= booking.user._id %>"><%= booking.user.name %></a> (<%= booking.user.email %>)<% } else { %>—<% } %></dd>
       </dl>
-      <% if (booking.concern) { %><h4 style="margin:18px 0 6px">Question / concern</h4><p style="white-space:pre-line"><%= booking.concern %></p><% } %>
+      <% if (booking.concern) { %><h4 style="margin:18px 0 6px">Problem / query</h4><p style="white-space:pre-line"><%= booking.concern %></p><% } %>
     </div>
+    <% if (typeof files !== 'undefined' && files.length) { %>
+    <div class="card">
+      <h3 style="margin-bottom:12px">Kundli &amp; palm images</h3>
+      <div class="files-grid">
+        <% files.forEach(function (f) { var u = '/admin/bookings/' + booking._id + '/files/' + f._id; %>
+          <a class="file-tile" href="<%= u %>" target="_blank" rel="noopener">
+            <% if (f.mime === 'application/pdf') { %><div class="pdf">PDF</div><% } else { %><img src="<%= u %>" alt="<%= FILE_LABELS[f.kind] || f.kind %>" loading="lazy"><% } %>
+            <%= FILE_LABELS[f.kind] || f.kind %><span><%= f.filename %> · <%= Math.max(1, Math.round(f.size / 1024)) %> KB</span>
+          </a>
+        <% }) %>
+      </div>
+    </div>
+    <% } %>
     <div class="table-wrap">
       <% if (payments.length) { %>
       <table><thead><tr><th>Payment</th><th>Amount</th><th>Status</th><th>Razorpay IDs</th></tr></thead>
