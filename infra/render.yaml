@@ -1,3 +1,5 @@
+# Render Blueprint. When creating it in Render, set "Blueprint Path" to infra/render.yaml.
+# Build and start commands run from the repo root (no rootDir needed).
 services:
   - type: web
     name: acharya-rajkumar-mishra

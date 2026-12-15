@@ -25,6 +25,7 @@ src/
 views/               EJS templates (pages/, account/, admin/, partials/)
 public/              css, js, images
 scripts/             seed.js, make-admin.js
+infra/render.yaml    Render Blueprint (set Blueprint Path to this file)
 test/                npm test – HTTP tests + renders every template
 ```
 
@@ -33,7 +34,8 @@ test/                npm test – HTTP tests + renders every template
 1. **Database** – create a free cluster on MongoDB Atlas → Database Access: add a user →
    Network Access: allow `0.0.0.0/0` → Connect → Drivers → copy the connection string
    (put a database name such as `/acharya` before the `?`).
-2. **Render** – New → Blueprint → pick this repo and the `v2-node` branch (it reads `render.yaml`).
+2. **Render** – New → Blueprint → pick this repo and the `v2-node` branch. In **Blueprint Path**
+   enter `infra/render.yaml` (Render looks at the repo root unless told otherwise).
    Fill in the environment values it asks for:
    - `MONGODB_URI` – from step 1
    - `RAZORPAY_KEY_SECRET` – Razorpay Dashboard → Account & Settings → API Keys
