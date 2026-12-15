@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="chakra.css">
     <link rel="stylesheet" href="cards.css">
     <link rel="stylesheet" href="acharya.css">
+    <link rel="stylesheet" href="payments.css">
 
 
     <!-- Google Fonts -->
@@ -1318,6 +1319,7 @@
                 <!-- <a href="#courses">Courses</a> -->
                 <!-- <a href="#planets">Planets</a> -->
                 <a href="contact.html">Contact</a>
+                <a href="#pricing" id="navPricing" hidden>Pricing</a>
                 <a href="#appointment" class="nav-btn">Appointment</a>
             </nav>
 
@@ -1774,6 +1776,17 @@ With a strong foundation in traditional knowledge and meaningful remedies, he gu
     </section> -->
 
     <!-- Appointment Section -->
+    <!-- PRICING (filled by payments.js from the Razorpay backend; hidden until set up) -->
+    <section id="pricing" hidden>
+        <div class="pricing-header">
+            <h2>Consultation Fees</h2>
+            <p>Pay securely online with UPI, cards, net banking or wallets through Razorpay.
+                After payment, Acharya ji's team will contact you to schedule your consultation.</p>
+        </div>
+        <div class="pricing-grid" id="pricingGrid"></div>
+        <p class="pricing-note">🔒 Payments are processed securely by Razorpay.</p>
+    </section>
+
     <section class="appointment-section" id="appointment">
         <div class="container">
             <h2 class="section-title">Book Astrology Consultation</h2>
@@ -1948,6 +1961,8 @@ With a strong foundation in traditional knowledge and meaningful remedies, he gu
     </div>
 
 
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+    <script src="payments.js"></script>
     <script>
         function toggleFaq(element) {
             const content = element.querySelector(".faq-content");
@@ -1981,11 +1996,28 @@ With a strong foundation in traditional knowledge and meaningful remedies, he gu
                 method: "POST",
                 body: new FormData(form)
             })
-                .then((response) => {
+                .then(async (response) => {
                     message.innerHTML = "Appointment Booked Successfully!";
                     message.style.color = "green";
 
                     const name = form.name.value.trim();
+
+                    // Razorpay payment for the chosen consultation (skipped if no online price is set)
+                    if (window.ARMPay) {
+                        const payResult = await window.ARMPay.payForBooking(form.consultation.value, {
+                            name: name,
+                            email: form.email.value.trim(),
+                            phone: form.phone.value.trim()
+                        });
+                        if (payResult === "paid") {
+                            message.innerHTML = "Appointment booked and payment received!";
+                            await new Promise((r) => setTimeout(r, 3000));
+                        } else if (payResult !== "skipped") {
+                            message.innerHTML = "Appointment booked. Payment not completed – you can pay from the Pricing section.";
+                            message.style.color = "#b45309";
+                            await new Promise((r) => setTimeout(r, 2500));
+                        }
+                    }
 
                     const whatsappMessage = `Hello ${name}, your astrology appointment has been received. We will contact you soon.`;
 
