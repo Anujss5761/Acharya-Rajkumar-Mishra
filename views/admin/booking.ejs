@@ -1,5 +1,14 @@
 <%- include('../partials/admin-head') %>
-<p style="margin-bottom:16px"><a href="/admin/bookings">← All bookings</a></p>
+<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:16px">
+  <a href="/admin/bookings">← All bookings</a>
+  <% var callsOpen = booking.status !== 'cancelled' && booking.status !== 'completed' && (booking.paymentStatus === 'paid' || booking.status === 'confirmed'); %>
+  <div class="chat-calls" id="bookingCalls" data-booking="<%= booking._id %>">
+    <a class="btn btn-outline btn-sm" href="/admin/chats/<%= booking._id %>">💬 Chat</a>
+    <button class="btn btn-outline btn-sm" type="button" data-call="voice" <%= callsOpen ? '' : 'disabled' %>>📞 Voice call</button>
+    <button class="btn btn-primary btn-sm" type="button" data-call="video" <%= callsOpen ? '' : 'disabled' %>>🎥 Video call</button>
+  </div>
+</div>
+<% if (!callsOpen && booking.status !== 'cancelled' && booking.status !== 'completed') { %><div class="alert alert-info">Calls and client chat open once this booking is paid, or when you set it to Confirmed.</div><% } %>
 <div class="cols">
   <div class="stack-gap">
     <div class="card">

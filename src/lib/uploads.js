@@ -45,6 +45,32 @@ function sniff(buf) {
   return null;
 }
 
+/** Checks and prepares one uploaded file. Returns { file } or { error }. */
+async function processOne(got, f) {
+  const type = sniff(got.buffer);
+  if (type === "image/heic") {
+    return { error: `${f.label}: HEIC photos aren't supported. Please choose a JPG/PNG photo (on iPhone: Settings → Camera → Formats → Most Compatible).` };
+  }
+  if (!type || (type === "application/pdf" && !f.pdf)) {
+    return { error: `${f.label}: please upload ${f.pdf ? "a PDF or a photo (JPG, PNG)" : "a photo (JPG or PNG)"}.` };
+  }
+  if (type === "application/pdf") {
+    if (got.size > MAX_PDF) return { error: `${f.label}: the PDF is larger than 5 MB.` };
+    return { file: { filename: safeName(got.originalname), mime: type, size: got.size, data: got.buffer } };
+  }
+  try {
+    const data = await sharp(got.buffer, { failOn: "error" })
+      .rotate() // respect phone orientation
+      .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
+      .jpeg({ quality: 80, mozjpeg: true })
+      .toBuffer();
+    const base = safeName(got.originalname).replace(/\.[^.]+$/, "");
+    return { file: { filename: `${base || f.name}.jpg`, mime: "image/jpeg", size: data.length, data } };
+  } catch {
+    return { error: `${f.label}: this image couldn't be opened. Please try another photo.` };
+  }
+}
+
 const safeName = (s) => String(s || "file").replace(/[^\w.\- ]+/g, "_").slice(0, 80);
 
 /**
@@ -60,38 +86,29 @@ async function prepare(reqFiles = {}) {
       if (f.required) errors.push(`Please upload the ${f.label.toLowerCase()}.`);
       continue;
     }
-    const type = sniff(got.buffer);
-    if (type === "image/heic") {
-      errors.push(`${f.label}: HEIC photos aren't supported. Please choose a JPG/PNG photo (on iPhone: Settings → Camera → Formats → Most Compatible).`);
-      continue;
-    }
-    if (!type || (type === "application/pdf" && !f.pdf)) {
-      errors.push(`${f.label}: please upload ${f.pdf ? "a PDF or a photo (JPG, PNG)" : "a photo (JPG or PNG)"}.`);
-      continue;
-    }
-    if (type === "application/pdf") {
-      if (got.size > MAX_PDF) {
-        errors.push(`${f.label}: the PDF is larger than 5 MB.`);
-        continue;
-      }
-      files.push({ kind: f.name, filename: safeName(got.originalname), mime: type, size: got.size, data: got.buffer });
-      continue;
-    }
-    try {
-      const data = await sharp(got.buffer, { failOn: "error" })
-        .rotate() // respect phone orientation
-        .resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true })
-        .jpeg({ quality: 80, mozjpeg: true })
-        .toBuffer();
-      const base = safeName(got.originalname).replace(/\.[^.]+$/, "");
-      files.push({ kind: f.name, filename: `${base || f.name}.jpg`, mime: "image/jpeg", size: data.length, data });
-    } catch {
-      errors.push(`${f.label}: this image couldn't be opened. Please try another photo.`);
-    }
+    const res = await processOne(got, f);
+    if (res.error) errors.push(res.error);
+    else files.push({ kind: f.name, ...res.file });
   }
   return { files, errors };
 }
 
 const KIND_LABELS = Object.fromEntries(FIELDS.map((f) => [f.name, f.label]));
 
-module.exports = { receive, prepare, FIELDS, KIND_LABELS };
+/* ----- chat attachments: one photo or PDF per message ----- */
+const chatUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: MAX_RAW, files: 1, fields: 5, fieldSize: 4 * 1024 } }).single("file");
+
+function receiveChat(req, res, next) {
+  chatUpload(req, res, (err) => {
+    req.uploadErrors = err ? [err.code === "LIMIT_FILE_SIZE" ? "The file is larger than 10 MB." : "The upload could not be read."] : [];
+    next();
+  });
+}
+
+async function prepareChatFile(got) {
+  if (!got || !got.size) return { error: "Please choose a photo or PDF." };
+  const res = await processOne(got, { name: "chat", label: "Attachment", pdf: true });
+  return res.error ? res : { file: { kind: "chat", ...res.file } };
+}
+
+module.exports = { receive, prepare, receiveChat, prepareChatFile, FIELDS, KIND_LABELS };

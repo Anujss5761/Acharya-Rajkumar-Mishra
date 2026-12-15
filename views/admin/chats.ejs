@@ -1,0 +1,21 @@
+<%- include('../partials/admin-head') %>
+<p class="muted" style="margin-bottom:14px">Conversations with clients, newest first. Open a booking to start a chat, voice or video call.</p>
+<div class="table-wrap">
+  <% if (threads.length) { %>
+  <table>
+    <thead><tr><th>Client</th><th>Last message</th><th>When</th><th>Booking</th><th></th></tr></thead>
+    <tbody>
+    <% threads.forEach(function (t) { var b = t.booking, m = t.last; %>
+      <tr>
+        <td><a href="/admin/chats/<%= b._id %>"><%= b.details.name %></a><div class="muted small"><%= b.serviceName %></div></td>
+        <td class="msg-text" style="max-width:360px"><%= m.role === 'admin' ? 'You: ' : '' %><%= m.file ? (m.file.mime === 'application/pdf' ? '📄 PDF' : '📷 Photo') : '' %> <%= m.body %></td>
+        <td class="small"><%= fmtDate(m.createdAt, true) %></td>
+        <td><%- include('../partials/badge', { v: b.status }) %></td>
+        <td><% if (t.unread) { %><span class="count-badge"><%= t.unread %></span><% } %> <a class="btn btn-outline btn-sm" href="/admin/chats/<%= b._id %>">Open</a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <% } else { %><p class="empty">No conversations yet. Open a paid or confirmed booking and click “Chat”.</p><% } %>
+</div>
+<%- include('../partials/admin-foot') %>

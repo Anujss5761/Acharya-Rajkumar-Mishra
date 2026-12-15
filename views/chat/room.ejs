@@ -1,0 +1,45 @@
+<% if (asAdmin) { %><%- include('../partials/admin-head') %><% } else { %><%- include('../partials/head') %><% } %>
+<% var base = '/chat/' + booking._id + '/files/'; %>
+<div class="<%= asAdmin ? '' : 'wrap' %> chat-shell" id="chat" data-booking="<%= booking._id %>" data-role="<%= asAdmin ? 'admin' : 'user' %>" data-can-send="<%= canSendNow ? '1' : '' %>">
+  <div class="chat-head">
+    <a class="chat-back" href="<%= asAdmin ? '/admin/chats' : '/account/bookings/' + booking._id %>" aria-label="Back">←</a>
+    <div class="chat-who">
+      <% if (asAdmin) { %>
+        <b><%= booking.details.name %></b>
+        <span><%= booking.serviceName %> · <%= booking.details.phone %> · <a href="/admin/bookings/<%= booking._id %>">booking details</a></span>
+      <% } else { %>
+        <b>Acharya Rajkumar Mishra</b>
+        <span><%= booking.serviceName %> · <span id="presence">Replies usually within a few hours</span></span>
+      <% } %>
+    </div>
+    <% if (asAdmin) { %>
+      <div class="chat-calls">
+        <button class="btn btn-outline btn-sm" type="button" data-call="voice" <%= callsOpen ? '' : 'disabled' %> title="<%= callsOpen ? 'Voice call' : 'Calls open for paid or confirmed bookings' %>">📞 Voice</button>
+        <button class="btn btn-primary btn-sm" type="button" data-call="video" <%= callsOpen ? '' : 'disabled' %> title="<%= callsOpen ? 'Video call' : 'Calls open for paid or confirmed bookings' %>">🎥 Video</button>
+      </div>
+    <% } %>
+  </div>
+
+  <div class="chat-log" id="chatLog" role="log" aria-live="polite">
+    <% if (!messages.length) { %><p class="chat-empty" id="chatEmpty"><%= asAdmin ? 'No messages yet. Say namaste to ' + booking.details.name + '.' : 'Ask Acharya ji anything about your consultation. You can also send photos or PDFs.' %></p><% } %>
+    <% messages.forEach(function (m) { %>
+      <%- include('../partials/chat-msg', { m: m, me: asAdmin ? 'admin' : 'user', base: base }) %>
+    <% }) %>
+  </div>
+
+  <% if (canSendNow) { %>
+  <form class="chat-compose" id="chatForm" autocomplete="off">
+    <label class="chat-attach" title="Send a photo or PDF" aria-label="Send a photo or PDF">📎<input type="file" id="chatFile" accept="image/jpeg,image/png,image/webp,application/pdf" hidden></label>
+    <textarea id="chatInput" rows="1" maxlength="2000" placeholder="Type a message…" aria-label="Message"></textarea>
+    <button class="btn btn-primary" type="submit" id="chatSend" aria-label="Send">➤</button>
+  </form>
+  <p class="chat-status" id="chatStatus" role="status"></p>
+  <% } else { %>
+  <div class="chat-closed">
+    <% if (booking.status === 'cancelled') { %>This booking was cancelled, so the chat is closed.
+    <% } else if (booking.status === 'completed') { %>This consultation is completed. For a new question, please <a href="/services">book again</a> or message us on WhatsApp.
+    <% } else { %>Chat opens once your booking is paid or confirmed by Acharya ji's team.<% } %>
+  </div>
+  <% } %>
+</div>
+<% if (asAdmin) { %><%- include('../partials/admin-foot', { scripts: ['/js/chat.js'] }) %><% } else { %><%- include('../partials/foot', { scripts: ['/js/chat.js'] }) %><% } %>

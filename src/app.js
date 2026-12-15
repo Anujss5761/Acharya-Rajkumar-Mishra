@@ -30,9 +30,10 @@ function createApp({ sessionStore } = {}) {
           scriptSrc: ["'self'", "https://checkout.razorpay.com"],
           styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
           fontSrc: ["'self'", "https://fonts.gstatic.com"],
-          imgSrc: ["'self'", "data:", "https:"],
+          imgSrc: ["'self'", "data:", "blob:", "https:"],
+          mediaSrc: ["'self'", "blob:"],
           frameSrc: ["https://api.razorpay.com", "https://checkout.razorpay.com"],
-          connectSrc: ["'self'", "https://api.razorpay.com", "https://lumberjack.razorpay.com"],
+          connectSrc: ["'self'", (req) => `${isProd ? "wss" : "ws"}://${req.headers.host}`, "https://api.razorpay.com", "https://lumberjack.razorpay.com"],
           formAction: ["'self'"],
           upgradeInsecureRequests: isProd ? [] : null
         }
@@ -70,16 +71,16 @@ function createApp({ sessionStore } = {}) {
   app.use(express.urlencoded({ extended: false, limit: "100kb" }));
   app.use(express.json({ limit: "100kb" }));
 
-  app.use(
-    session({
-      name: "arm.sid",
-      secret: process.env.SESSION_SECRET || "dev-only-secret-change-me",
-      resave: false,
-      saveUninitialized: false,
-      store: sessionStore,
-      cookie: { httpOnly: true, sameSite: "lax", secure: isProd, maxAge: 1000 * 60 * 60 * 24 * 14 }
-    })
-  );
+  const sessionMiddleware = session({
+    name: "arm.sid",
+    secret: process.env.SESSION_SECRET || "dev-only-secret-change-me",
+    resave: false,
+    saveUninitialized: false,
+    store: sessionStore,
+    cookie: { httpOnly: true, sameSite: "lax", secure: isProd, maxAge: 1000 * 60 * 60 * 24 * 14 }
+  });
+  app.locals.sessionMiddleware = sessionMiddleware; // shared with the real-time server
+  app.use(sessionMiddleware);
 
   app.use(flash);
   app.use(loadUser);
@@ -87,6 +88,7 @@ function createApp({ sessionStore } = {}) {
   app.use((req, res, next) => {
     Object.assign(res.locals, helpers, {
       asset,
+      unreadChats: 0,
       path: req.path,
       query: req.query,
       site: {
@@ -103,9 +105,23 @@ function createApp({ sessionStore } = {}) {
   });
   app.use(csrf);
 
+  // Unread chat messages for the header / admin menu badge
+  app.use(async (req, res, next) => {
+    res.locals.unreadChats = 0;
+    if (!req.user || req.method !== "GET" || req.path.startsWith("/api/") || req.path.includes("/files/")) return next();
+    try {
+      const { Chat } = require("./models");
+      res.locals.unreadChats = req.user.role === "admin" ? await Chat.unreadForAdmin() : (await Chat.unreadForUser(req.user._id)).total;
+    } catch {
+      /* badge is optional */
+    }
+    next();
+  });
+
   app.get("/healthz", (req, res) => res.send("ok"));
 
   app.use("/", require("./routes/public"));
+  app.use("/", require("./routes/chat"));
   app.use("/", require("./routes/auth"));
   app.use("/account", require("./routes/account"));
   app.use("/api/payments", require("./routes/payments"));

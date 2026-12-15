@@ -34,7 +34,7 @@
       <a href="/contact" class="<%= path === '/contact' ? 'on' : '' %>">Contact</a>
       <% if (currentUser) { %>
         <% if (currentUser.role === 'admin') { %><a href="/admin">Admin</a><% } %>
-        <a href="/account" class="<%= path.startsWith('/account') ? 'on' : '' %>">My account</a>
+        <a href="/account" class="<%= path.startsWith('/account') ? 'on' : '' %>">My account <span class="count-badge" data-unread-badge <%= unreadChats ? '' : 'hidden' %>><%= unreadChats %></span></a>
         <form method="post" action="/logout"><input type="hidden" name="_csrf" value="<%= csrfToken %>"><button class="linkish" type="submit">Log out</button></form>
       <% } else { %>
         <a href="/login" class="<%= path === '/login' ? 'on' : '' %>">Log in</a>

@@ -151,6 +151,28 @@ const SCHEMA = [
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
   )`,
   `ALTER TABLE bookings ADD COLUMN IF NOT EXISTS consult_items TEXT NOT NULL DEFAULT ''`,
+  // v2.3 – chat and calls between Acharya ji and the client, per booking
+  `CREATE TABLE IF NOT EXISTS chat_messages (
+    id SERIAL PRIMARY KEY,
+    booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+    sender_role TEXT NOT NULL,
+    sender_id INTEGER,
+    body TEXT NOT NULL DEFAULT '',
+    file_id INTEGER REFERENCES booking_files(id) ON DELETE SET NULL,
+    read_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
+  `CREATE INDEX IF NOT EXISTS chat_booking_idx ON chat_messages(booking_id)`,
+  `CREATE TABLE IF NOT EXISTS calls (
+    id SERIAL PRIMARY KEY,
+    booking_id INTEGER NOT NULL REFERENCES bookings(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'ringing',
+    started_by INTEGER,
+    answered_at TIMESTAMPTZ,
+    ended_at TIMESTAMPTZ,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+  )`,
   `CREATE INDEX IF NOT EXISTS bookings_user_idx ON bookings(user_id)`,
   `CREATE INDEX IF NOT EXISTS bookings_status_idx ON bookings(status)`,
   `CREATE INDEX IF NOT EXISTS payments_booking_idx ON payments(booking_id)`,

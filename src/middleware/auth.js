@@ -51,7 +51,7 @@ function csrf(req, res, next) {
   return reject(req, res);
 }
 
-const MULTIPART_PATHS = [/^\/account\/book\/[^/]+$/];
+const MULTIPART_PATHS = [/^\/account\/book\/[^/]+$/, /^\/chat\/\d+\/upload$/];
 
 function tokenMatches(req, sent) {
   const a = Buffer.from(String(sent || ""));

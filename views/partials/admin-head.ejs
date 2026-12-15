@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="csrf-token" content="<%= csrfToken %>">
   <title><%= title %> | Admin</title>
   <link rel="icon" href="/icons/favicon-48.png" sizes="48x48">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
@@ -20,9 +21,9 @@
 <div class="admin-shell">
   <aside class="side">
     <a class="brand" href="/admin"><img src="/images/logo.jpeg" alt=""><div><b>Admin</b><span>Acharya Rajkumar Mishra</span></div></a>
-    <% [['/admin','Dashboard'],['/admin/bookings','Bookings'],['/admin/payments','Payments'],['/admin/consult-types','Consultation prices'],['/admin/services','Services'],['/admin/users','Users'],['/admin/messages','Messages'],['/admin/reviews','Reviews']].forEach(function (n) {
+    <% [['/admin','Dashboard'],['/admin/chats','Chats'],['/admin/bookings','Bookings'],['/admin/payments','Payments'],['/admin/consult-types','Consultation prices'],['/admin/services','Services'],['/admin/users','Users'],['/admin/messages','Messages'],['/admin/reviews','Reviews']].forEach(function (n) {
          var on = n[0] === '/admin' ? path === '/admin' || path === '/admin/' : path.indexOf(n[0]) === 0; %>
-      <a class="nav-i <%= on ? 'on' : '' %>" href="<%= n[0] %>"><%= n[1] %></a>
+      <a class="nav-i <%= on ? 'on' : '' %>" href="<%= n[0] %>"><%= n[1] %><% if (n[0] === '/admin/chats') { %><span class="count" data-unread-badge <%= unreadChats ? '' : 'hidden' %>><%= unreadChats %></span><% } %></a>
     <% }) %>
     <div class="grow"></div>
     <a class="nav-i" href="/" target="_blank" rel="noopener">View website ↗</a>

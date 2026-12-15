@@ -211,13 +211,84 @@ const ConsultTypes = {
   minPrice: async () => Number((await one("SELECT MIN(price) AS m FROM consult_types WHERE active = TRUE AND price > 0")).m) || 0
 };
 
+/* ---------- chat & calls ---------- */
+const MSG_SELECT = `SELECT m.*, f.filename AS f_name, f.mime AS f_mime, f.size AS f_size
+  FROM chat_messages m LEFT JOIN booking_files f ON f.id = m.file_id`;
+
+const toMsg = (r) =>
+  r && {
+    _id: r.id,
+    booking: r.booking_id,
+    role: r.sender_role,
+    body: r.body,
+    file: r.file_id ? { _id: r.file_id, filename: r.f_name || "file", mime: r.f_mime || "", size: r.f_size || 0 } : null,
+    readAt: r.read_at,
+    createdAt: r.created_at
+  };
+
+function inList(ids, start = 1) {
+  return ids.map((_, i) => `$${i + start}`).join(", ");
+}
+
+const Chat = {
+  add: async ({ bookingId, role, senderId = null, body = "", fileId = null }) => {
+    const r = await one("INSERT INTO chat_messages (booking_id, sender_role, sender_id, body, file_id) VALUES ($1,$2,$3,$4,$5) RETURNING id", [bookingId, role, senderId, body, fileId]);
+    return toMsg(await one(`${MSG_SELECT} WHERE m.id = $1`, [r.id]));
+  },
+  list: async (bookingId, limit = 300) =>
+    (await many(`${MSG_SELECT} WHERE m.booking_id = $1 ORDER BY m.id DESC LIMIT ${Number(limit)}`, [bookingId])).map(toMsg).reverse(),
+  count: async (bookingId) => (await one("SELECT COUNT(*) AS n FROM chat_messages WHERE booking_id = $1", [bookingId])).n,
+  /** Marks the other side's messages as read; returns how many changed. */
+  markRead: async (bookingId, readerRole) => {
+    const other = readerRole === "admin" ? "user" : "admin";
+    const r = await query("UPDATE chat_messages SET read_at = NOW() WHERE booking_id = $1 AND sender_role = $2 AND read_at IS NULL", [bookingId, other]);
+    return r.rowCount || 0;
+  },
+  unreadForUser: async (userId) => {
+    const rows = await many(
+      `SELECT m.booking_id AS b, COUNT(*) AS n FROM chat_messages m JOIN bookings b ON b.id = m.booking_id
+       WHERE b.user_id = $1 AND m.sender_role = 'admin' AND m.read_at IS NULL GROUP BY m.booking_id`,
+      [userId]
+    );
+    const byBooking = Object.fromEntries(rows.map((r) => [r.b, Number(r.n)]));
+    return { byBooking, total: rows.reduce((s, r) => s + Number(r.n), 0) };
+  },
+  unreadForAdmin: async () => Number((await one("SELECT COUNT(*) AS n FROM chat_messages WHERE sender_role = 'user' AND read_at IS NULL")).n) || 0,
+  /** Conversations for the admin inbox, newest activity first. */
+  inbox: async (limit = 100) => {
+    const agg = await many(
+      `SELECT booking_id, MAX(id) AS last_id, SUM(CASE WHEN sender_role = 'user' AND read_at IS NULL THEN 1 ELSE 0 END) AS unread
+       FROM chat_messages GROUP BY booking_id`
+    );
+    if (!agg.length) return [];
+    agg.sort((a, b) => b.last_id - a.last_id);
+    const top = agg.slice(0, limit);
+    const lastIds = top.map((a) => a.last_id);
+    const bookingIds = top.map((a) => a.booking_id);
+    const msgs = await many(`${MSG_SELECT} WHERE m.id IN (${inList(lastIds)})`, lastIds);
+    const books = await many(`SELECT * FROM bookings WHERE id IN (${inList(bookingIds)})`, bookingIds);
+    const msgBy = new Map(msgs.map((m) => [m.id, toMsg(m)]));
+    const bookBy = new Map(books.map((b) => [b.id, toBooking(b)]));
+    return top.map((a) => ({ booking: bookBy.get(a.booking_id), last: msgBy.get(a.last_id), unread: Number(a.unread) || 0 })).filter((x) => x.booking);
+  }
+};
+
+const Calls = {
+  create: async ({ bookingId, kind, startedBy }) => (await one("INSERT INTO calls (booking_id, kind, started_by) VALUES ($1,$2,$3) RETURNING id", [bookingId, kind, startedBy])).id,
+  answered: (id) => query("UPDATE calls SET status = 'answered', answered_at = NOW() WHERE id = $1", [id]),
+  finish: (id, status) => query("UPDATE calls SET status = $2, ended_at = NOW() WHERE id = $1", [id, status]),
+  get: async (id) => one("SELECT * FROM calls WHERE id = $1", [id])
+};
+
 /* ---------- uploaded files ---------- */
 const FILE_META = "id, booking_id, kind, filename, mime, size, created_at";
 const toFile = (r) => r && { _id: r.id, booking: r.booking_id, kind: r.kind, filename: r.filename, mime: r.mime, size: r.size, createdAt: r.created_at };
 
 const Files = {
   add: (bookingId, f) => query("INSERT INTO booking_files (booking_id, kind, filename, mime, size, data) VALUES ($1,$2,$3,$4,$5,$6)", [bookingId, f.kind, f.filename, f.mime, f.size, f.data]),
-  forBooking: async (bookingId) => (await many(`SELECT ${FILE_META} FROM booking_files WHERE booking_id = $1 ORDER BY id`, [bookingId])).map(toFile),
+  forBooking: async (bookingId) => (await many(`SELECT ${FILE_META} FROM booking_files WHERE booking_id = $1 AND kind <> 'chat' ORDER BY id`, [bookingId])).map(toFile),
+  addReturningId: async (bookingId, f) =>
+    (await one("INSERT INTO booking_files (booking_id, kind, filename, mime, size, data) VALUES ($1,$2,$3,$4,$5,$6) RETURNING id", [bookingId, f.kind, f.filename, f.mime, f.size, f.data])).id,
   /** File with its bytes; pass userId to restrict to that user's own bookings. */
   get: async (fileId, bookingId, userId = null) => {
     const r = userId
@@ -288,4 +359,4 @@ const Reviews = {
   remove: (id) => query("DELETE FROM reviews WHERE id = $1", [id])
 };
 
-module.exports = { BOOKING_STATUSES, toId, Users, Services, ConsultTypes, Bookings, Files, Payments, Messages, Reviews };
+module.exports = { BOOKING_STATUSES, toId, Users, Services, ConsultTypes, Bookings, Files, Chat, Calls, Payments, Messages, Reviews };

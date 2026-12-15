@@ -26,9 +26,11 @@
     "helmet": "^8.0.0",
     "multer": "^2.5.0",
     "pg": "^8.23.1",
-    "sharp": "^0.34.5"
+    "sharp": "^0.34.5",
+    "socket.io": "^4.8.4"
   },
   "devDependencies": {
-    "pg-mem": "^3.0.14"
+    "pg-mem": "^3.0.14",
+    "socket.io-client": "^4.8.4"
   }
 }

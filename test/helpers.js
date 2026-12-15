@@ -56,6 +56,7 @@ function client(base) {
     for (const [k, f] of Object.entries(files)) fd.append(k, new Blob([f.data], { type: f.type || "application/octet-stream" }), f.name || k);
     return go(path, { method: "POST", body: fd });
   };
+  go.cookie = () => Object.entries(jar).map(([k, v]) => `${k}=${v}`).join("; ");
   go.reset = () => (jar = {});
   return go;
 }

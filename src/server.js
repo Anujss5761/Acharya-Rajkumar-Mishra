@@ -4,7 +4,9 @@ process.env.TZ = process.env.TZ || "Asia/Kolkata"; // monthly revenue and dates 
 const session = require("express-session");
 const PgSession = require("connect-pg-simple")(session);
 const db = require("./db");
+const http = require("http");
 const { createApp } = require("./app");
+const realtime = require("./realtime");
 const { ensureServices, ensureConsultTypes, ensureAdmin } = require("./lib/seed");
 
 async function main() {
@@ -33,8 +35,10 @@ async function main() {
     sessionStore: new PgSession({ pool, tableName: "user_sessions", createTableIfMissing: true })
   });
 
+  const server = http.createServer(app);
+  realtime.attach(server, { sessionMiddleware: app.locals.sessionMiddleware });
   const port = process.env.PORT || 3000;
-  app.listen(port, () => console.log(`Site running on http://localhost:${port}`));
+  server.listen(port, () => console.log(`Site running on http://localhost:${port}`));
 }
 
 main().catch((err) => {

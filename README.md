@@ -55,6 +55,29 @@ test/                npm test – end-to-end tests on in-memory Postgres + rende
 Free Render services sleep after 15 minutes without visitors; the first visit after that takes
 ~30–50 seconds. The Starter plan avoids this.
 
+## Chat & calls
+
+Each paid or confirmed booking gets a private chat between the client and Acharya ji
+(text, photos, PDFs, read ticks). Acharya ji can start a **voice or video call** from the chat or
+the booking page; the client's website/app rings wherever they are on the site. Calls are logged
+in the chat ("Video call · 12:34", "Missed voice call"). Chat closes for the client when the
+booking is completed or cancelled (they can still read it). New messages show a badge, a sound
+and a pop-up; admins can also allow desktop notifications.
+
+**Call relay (TURN) – needed for calls on mobile data.** Calls connect directly on most Wi-Fi,
+but Jio/Airtel mobile networks usually need a relay. Set **one** of these on Render → Environment:
+
+- **Metered (free tier):** sign up at metered.ca → TURN Server → copy the "credentials" API URL
+  shown there, e.g. `https://yourapp.metered.live/api/v1/turn/credentials?apiKey=abc123`.
+  Set `METERED_DOMAIN` = `yourapp.metered.live` and `METERED_API_KEY` = `abc123`.
+- **Cloudflare:** dash.cloudflare.com → Realtime → TURN → Create key. Set
+  `CLOUDFLARE_TURN_KEY_ID` and `CLOUDFLARE_TURN_API_TOKEN`.
+- **Any TURN server:** `TURN_URLS` (comma-separated), `TURN_USERNAME`, `TURN_CREDENTIAL`.
+
+The keys stay on the server; browsers only get short-lived credentials from `/api/ice`.
+Keep the free Render plan in mind: the server sleeps after 15 minutes without visitors, and a
+sleeping server can't ring the client. Open the admin panel a minute before a scheduled call.
+
 ## Android app
 
 The site is an installable web app (manifest, icons, offline page). To publish it on the

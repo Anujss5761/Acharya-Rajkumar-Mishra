@@ -12,6 +12,11 @@
       <p class="muted small" style="margin-top:10px">🔒 Payments are processed by Razorpay.</p>
     </div>
     <% } %>
+    <% var chatOpen = booking.status !== 'cancelled' && booking.status !== 'completed' && (booking.paymentStatus === 'paid' || booking.status === 'confirmed'); %>
+    <div class="card chat-cta">
+      <div><h3>💬 Chat with Acharya ji</h3><p class="muted small"><%= chatOpen ? 'Send questions, photos or PDFs. Acharya ji may also call you here by voice or video – keep this website or app open at your consultation time.' : (booking.status === 'cancelled' || booking.status === 'completed' ? 'This consultation is closed. You can still read your past messages.' : 'Chat and calls open once your booking is paid or confirmed.') %></p></div>
+      <a class="btn <%= chatOpen ? 'btn-primary' : 'btn-outline' %>" href="/account/bookings/<%= booking._id %>/chat"><%= chatOpen ? 'Open chat' : 'View chat' %></a>
+    </div>
     <div class="card">
       <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px">
         <%- include('../partials/badge', { v: booking.status }) %> <%- include('../partials/badge', { v: booking.paymentStatus }) %>

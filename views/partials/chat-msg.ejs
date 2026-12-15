@@ -1,0 +1,15 @@
+<% if (m.role === 'system') { %>
+  <div class="msg msg-system" data-id="<%= m._id %>"><span><%= m.body %></span><time><%= fmtDate(m.createdAt, true) %></time></div>
+<% } else { var mine = m.role === me; %>
+  <div class="msg <%= mine ? 'msg-me' : 'msg-them' %>" data-id="<%= m._id %>" data-role="<%= m.role %>">
+    <% if (m.file) { var u = base + m.file._id; %>
+      <% if (m.file.mime === 'application/pdf') { %>
+        <a class="msg-file" href="<%= u %>" target="_blank" rel="noopener">📄 <%= m.file.filename %></a>
+      <% } else { %>
+        <a href="<%= u %>" target="_blank" rel="noopener"><img class="msg-img" src="<%= u %>" alt="Photo" loading="lazy"></a>
+      <% } %>
+    <% } %>
+    <% if (m.body) { %><p><%= m.body %></p><% } %>
+    <time><%= fmtDate(m.createdAt, true) %><% if (mine) { %> <span class="msg-ticks <%= m.readAt ? 'read' : '' %>" role="img" aria-label="<%= m.readAt ? 'Read' : 'Sent' %>"></span><% } %></time>
+  </div>
+<% } %>

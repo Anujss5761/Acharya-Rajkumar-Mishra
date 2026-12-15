@@ -20,6 +20,14 @@ const user = { _id: id(90), name: "Priya Sharma", email: "priya@example.com", ph
 const admin = { ...user, _id: id(91), name: "Admin", email: "admin@example.com", role: "admin" };
 const details = { name: "Priya Sharma", email: "priya@example.com", phone: "+91 98765 43210", dob: "1996-04-12", tob: "06:45", pob: "Lucknow, Uttar Pradesh, India", gender: "Female", city: "Kanpur" };
 const types = require("../src/lib/helpers").CONSULT_TYPES.map((name, i) => ({ _id: 100 + i, name, price: [1100, 1500, 2100, 1500, 800, 800, 1100, 1500, 1100, 1100, 0][i], active: true, sortOrder: i }));
+const mins = (m) => new Date(now - m * 60000);
+const chatMsgs = [
+  { _id: 1, role: "user", body: "Namaste Acharya ji 🙏 I have paid for the consultation. When can we talk?", file: null, readAt: mins(50), createdAt: mins(52) },
+  { _id: 2, role: "admin", body: "Namaste Priya ji. I have seen your kundli and palm photos. Can you share a clear photo of your right palm in daylight?", file: null, readAt: mins(40), createdAt: mins(45) },
+  { _id: 3, role: "user", body: "Sure, here it is", file: { _id: 3, filename: "right.jpg", mime: "image/jpeg", size: 240000 }, readAt: mins(38), createdAt: mins(39) },
+  { _id: 4, role: "system", body: "Video call · 18:42", file: null, readAt: null, createdAt: mins(20) },
+  { _id: 5, role: "admin", body: "Remedies as discussed are in this PDF.", file: { _id: 9, filename: "remedies.pdf", mime: "application/pdf", size: 120000 }, readAt: null, createdAt: mins(5) }
+];
 const files = [
   { _id: 1, kind: "kundli", filename: "kundli.pdf", mime: "application/pdf", size: 412000 },
   { _id: 2, kind: "leftHand", filename: "left.jpg", mime: "image/jpeg", size: 238000 },
@@ -50,7 +58,7 @@ const messages = [
 const months = ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"].map((label, i) => ({ label, sum: [6200, 9800, 7400, 12100, 15300, 8700][i] }));
 
 const base = (pathName, currentUser, extra = {}) => ({
-  ...helpers, asset: (p) => p, path: pathName, query: {}, csrfToken: "test-token", flash: [], currentUser,
+  ...helpers, asset: (p) => p, unreadChats: 2, path: pathName, query: {}, csrfToken: "test-token", flash: [], currentUser,
   razorpayKeyId: "rzp_live_U9viMkLgCd1GUt",
   site: { name: "Acharya Rajkumar Mishra", phone: "+91 90448 80666", whatsapp: "919044880666", email: "hello@acharyarajkumarmishra.com", city: "Kanpur, Uttar Pradesh", since: 2010 },
   ...extra
@@ -79,6 +87,10 @@ const pages = {
   "admin-services": ["admin/services", base("/admin/services", admin, { title: "Services & prices", services })],
   "admin-service-form": ["admin/service-form", base("/admin/services/x", admin, { title: "Edit Kundli Dosh", service: services[0], isNew: false })],
   "admin-consult-types": ["admin/consult-types", base("/admin/consult-types", admin, { title: "Consultation types & prices", types })],
+  "chat-user": ["chat/room", base("/account/bookings/x/chat", user, { title: "Chat with Acharya ji", booking: bookings[2], messages: chatMsgs, asAdmin: false, canSendNow: true, callsOpen: true })],
+  "chat-user-closed": ["chat/room", base("/account/bookings/y/chat", user, { title: "Chat with Acharya ji", booking: bookings[0], messages: [], asAdmin: false, canSendNow: false, callsOpen: false })],
+  "chat-admin": ["chat/room", base("/admin/chats/x", admin, { title: "Chat · Priya Sharma", booking: { ...bookings[2], user: { _id: user._id, name: user.name, email: user.email } }, messages: chatMsgs, asAdmin: true, canSendNow: true, callsOpen: true })],
+  "admin-chats": ["admin/chats", base("/admin/chats", admin, { title: "Chats", threads: [{ booking: bookings[2], last: chatMsgs[4], unread: 0 }, { booking: { ...bookings[1], details: { ...details, name: "Rohit Verma" } }, last: chatMsgs[0], unread: 2 }] })],
   "admin-users": ["admin/users", base("/admin/users", admin, { title: "Users", users: [user, admin], total: 2, p: 1, pages: 2, search: "", query: { q: "" } })],
   "admin-user": ["admin/user", base("/admin/users/x", admin, { title: user.name, u: user, bookings, totalPaid: 2600 })],
   "admin-messages": ["admin/messages", base("/admin/messages", admin, { title: "Messages", messages, total: 2, p: 1, pages: 1, status: "" })],
@@ -101,7 +113,7 @@ for (const [name, [view, locals]] of Object.entries(pages)) {
 }
 const covered = new Set(Object.values(pages).map((p) => p[0]));
 const all = [];
-for (const d of ["pages", "account", "admin"]) for (const f of fs.readdirSync(path.join(VIEWS, d))) all.push(`${d}/${f.replace(".ejs", "")}`);
+for (const d of ["pages", "account", "admin", "chat"]) for (const f of fs.readdirSync(path.join(VIEWS, d))) all.push(`${d}/${f.replace(".ejs", "")}`);
 const missing = all.filter((v) => !covered.has(v));
 console.log(missing.length ? "NOT COVERED: " + missing.join(", ") : `All ${all.length} templates covered.`);
 process.exit(failed ? 1 : 0);

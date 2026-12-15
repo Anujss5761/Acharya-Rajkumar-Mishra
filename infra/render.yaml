@@ -29,3 +29,12 @@ services:
         sync: false
       - key: ANDROID_SHA256 # app signing fingerprints, comma-separated
         sync: false
+      # Voice/video call relay (TURN) – set ONE option, see README "Chat & calls"
+      - key: METERED_DOMAIN
+        sync: false
+      - key: METERED_API_KEY
+        sync: false
+      - key: CLOUDFLARE_TURN_KEY_ID
+        sync: false
+      - key: CLOUDFLARE_TURN_API_TOKEN
+        sync: false
