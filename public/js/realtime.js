@@ -233,7 +233,7 @@
         if (!call) return;
         if (!r || !r.ok) return cleanup((r && r.error) || "Could not start the call.");
         call.id = r.callId;
-        ui("outgoing", r.name, "Ringing…");
+        ui("outgoing", r.name, r.viaNotification ? "Ringing on their phone (notification)…" : "Ringing…");
       });
     }).catch(function (err) { cleanup(mediaError(err)); });
   }
@@ -374,10 +374,6 @@
     if (holder) start(Number(holder.dataset.booking), b.getAttribute("data-call"));
   });
 
-  // Ask once for desktop notifications (admins), so messages/calls show when the tab is hidden
-  if (document.body.classList.contains("admin") && "Notification" in window && Notification.permission === "default") {
-    window.addEventListener("pointerdown", function () { Notification.requestPermission().catch(function () {}); }, { once: true });
-  }
 
   window.ARM.call = { start: start, hangUp: hangUp, get active() { return call; } };
   window.ARM.ding = ding;

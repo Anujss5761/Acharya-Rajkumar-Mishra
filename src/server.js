@@ -23,6 +23,8 @@ async function main() {
   await db.query("SELECT 1");
   console.log("Database connected");
   await db.migrate();
+  await require("./lib/push").init();
+  console.log("Notifications ready");
 
   const added = await ensureServices();
   if (added) console.log(`Added ${added} starter services`);

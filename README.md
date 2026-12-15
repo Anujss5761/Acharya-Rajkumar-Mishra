@@ -78,6 +78,24 @@ The keys stay on the server; browsers only get short-lived credentials from `/ap
 Keep the free Render plan in mind: the server sleeps after 15 minutes without visitors, and a
 sleeping server can't ring the client. Open the admin panel a minute before a scheduled call.
 
+## WhatsApp alerts & app notifications
+
+**WhatsApp:** every new booking (name, phone, birth details, consultation types, fee, preferred
+mode, problem, link) and every payment is sent to Acharya ji's WhatsApp. Set it up once in
+**Admin → Notifications** (CallMeBot, free): message the CallMeBot number from Acharya ji's
+WhatsApp, then add `CALLMEBOT_PHONE` and `CALLMEBOT_APIKEY` on Render and press *Send test message*.
+For the official WhatsApp Business (Cloud) API instead, set `WA_CLOUD_TOKEN`, `WA_PHONE_NUMBER_ID`,
+`WA_ADMIN_TO` and `WA_TEMPLATE` (an approved template with one `{{1}}` variable).
+
+**App notifications (web push)** – pop-ups even when the app is closed:
+- Admins: new bookings, payments, client messages (turn on in Admin → Notifications, per device)
+- Clients: Acharya ji's messages, incoming calls ("Acharya ji is calling – tap to answer"),
+  missed calls, booking confirmed / time fixed / completed (turn on from My account, or the prompt)
+
+Nothing to configure – the security keys are created automatically and stored in the database.
+Works in Chrome/Edge/Firefox on Android and computers and inside the Android app; on iPhone
+only after "Add to Home Screen" (iOS 16.4+).
+
 ## Android app
 
 The site is an installable web app (manifest, icons, offline page). To publish it on the

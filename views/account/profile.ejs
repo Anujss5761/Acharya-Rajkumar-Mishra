@@ -3,6 +3,10 @@
 <div class="wrap acct">
   <%- include('../partials/acct-nav') %>
   <div class="stack-gap">
+    <div class="card notify-card">
+      <div><h3>🔔 Notifications</h3><p class="muted small" data-push-status>Checking…</p><p class="muted small">Get Acharya ji's messages, calls and booking updates as pop-ups on this phone or computer – even when the app is closed.</p></div>
+      <div class="notify-actions"><button class="btn btn-primary btn-sm" type="button" data-push-toggle>Turn on notifications</button><button class="btn btn-outline btn-sm" type="button" data-push-test hidden>Send a test</button></div>
+    </div>
     <form class="card form" method="post" action="/account/profile">
       <input type="hidden" name="_csrf" value="<%= csrfToken %>">
       <%- include('../partials/errors') %>

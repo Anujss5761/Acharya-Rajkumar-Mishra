@@ -280,6 +280,30 @@ const Calls = {
   get: async (id) => one("SELECT * FROM calls WHERE id = $1", [id])
 };
 
+/* ---------- settings & push subscriptions ---------- */
+const Settings = {
+  get: async (key) => {
+    const r = await one("SELECT value FROM settings WHERE key = $1", [key]);
+    return r ? r.value : null;
+  },
+  set: async (key, value) => {
+    const r = await query("UPDATE settings SET value = $2 WHERE key = $1", [key, String(value)]);
+    if (!r.rowCount) await query("INSERT INTO settings (key, value) VALUES ($1, $2)", [key, String(value)]);
+  }
+};
+
+const PushSubs = {
+  save: async (userId, sub, userAgent = "") => {
+    await query("DELETE FROM push_subscriptions WHERE endpoint = $1", [sub.endpoint]);
+    await query("INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, user_agent) VALUES ($1,$2,$3,$4,$5)", [userId, sub.endpoint, sub.keys.p256dh, sub.keys.auth, String(userAgent).slice(0, 200)]);
+  },
+  remove: (endpoint, userId = null) =>
+    userId ? query("DELETE FROM push_subscriptions WHERE endpoint = $1 AND user_id = $2", [endpoint, userId]) : query("DELETE FROM push_subscriptions WHERE endpoint = $1", [endpoint]),
+  forUser: async (userId) => many("SELECT * FROM push_subscriptions WHERE user_id = $1", [userId]),
+  forAdmins: async () => many("SELECT s.* FROM push_subscriptions s JOIN users u ON u.id = s.user_id WHERE u.role = 'admin' AND u.active = TRUE"),
+  countForUser: async (userId) => Number((await one("SELECT COUNT(*) AS n FROM push_subscriptions WHERE user_id = $1", [userId])).n) || 0
+};
+
 /* ---------- uploaded files ---------- */
 const FILE_META = "id, booking_id, kind, filename, mime, size, created_at";
 const toFile = (r) => r && { _id: r.id, booking: r.booking_id, kind: r.kind, filename: r.filename, mime: r.mime, size: r.size, createdAt: r.created_at };
@@ -307,8 +331,9 @@ const Payments = {
     query("INSERT INTO payments (booking_id, user_id, order_id, amount, currency) VALUES ($1,$2,$3,$4,$5)", [booking, user, orderId, amount, currency]),
   byOrder: async (orderId, userId = null) =>
     toPayment(userId ? await one("SELECT * FROM payments WHERE order_id = $1 AND user_id = $2", [orderId, userId]) : await one("SELECT * FROM payments WHERE order_id = $1", [orderId])),
-  markPaid: (orderId, paymentId, signature) =>
-    query("UPDATE payments SET status = 'paid', payment_id = $2, signature = $3, paid_at = NOW() WHERE order_id = $1 AND status <> 'paid'", [orderId, paymentId, signature || ""]),
+  /** Returns true if this call changed the payment to paid (false if it already was). */
+  markPaid: async (orderId, paymentId, signature) =>
+    ((await query("UPDATE payments SET status = 'paid', payment_id = $2, signature = $3, paid_at = NOW() WHERE order_id = $1 AND status <> 'paid'", [orderId, paymentId, signature || ""])).rowCount || 0) > 0,
   markFailed: (orderId, userId) => query("UPDATE payments SET status = 'failed' WHERE order_id = $1 AND user_id = $2 AND status = 'created'", [orderId, userId]),
   forBooking: async (bookingId) => (await many("SELECT * FROM payments WHERE booking_id = $1 ORDER BY created_at DESC, id DESC", [bookingId])).map(toPayment),
   forUser: async (userId, { paidOnly = false, limit = 200 } = {}) =>
@@ -359,4 +384,4 @@ const Reviews = {
   remove: (id) => query("DELETE FROM reviews WHERE id = $1", [id])
 };
 
-module.exports = { BOOKING_STATUSES, toId, Users, Services, ConsultTypes, Bookings, Files, Chat, Calls, Payments, Messages, Reviews };
+module.exports = { BOOKING_STATUSES, toId, Users, Services, ConsultTypes, Bookings, Files, Chat, Calls, Settings, PushSubs, Payments, Messages, Reviews };

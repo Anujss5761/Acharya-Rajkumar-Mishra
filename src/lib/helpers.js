@@ -72,4 +72,10 @@ function isPhone(v) {
 
 const FILE_LABELS = { kundli: "Previous kundli", leftHand: "Left hand", rightHand: "Right hand", photo: "Recent photo" };
 
-module.exports = { FILE_LABELS, STATUS_LABELS, MODE_LABELS, FORM_MODES, CONSULT_TYPES, money, fmtDate, slugify, escapeRegex, str, isEmail, isPhone };
+/** Public address of the site, for links in WhatsApp messages and notifications. */
+function siteUrl(req) {
+  if (process.env.SITE_URL) return process.env.SITE_URL.replace(/\/+$/, "");
+  return req ? `${req.protocol}://${req.get("host")}` : "";
+}
+
+module.exports = { siteUrl, FILE_LABELS, STATUS_LABELS, MODE_LABELS, FORM_MODES, CONSULT_TYPES, money, fmtDate, slugify, escapeRegex, str, isEmail, isPhone };

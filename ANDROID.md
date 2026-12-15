@@ -14,6 +14,8 @@ update appears in the app instantly – no new app release needed.
    - **Package ID:** `com.acharyarajkumarmishra.app` (can never be changed after publishing)
    - **App name:** `Acharya Rajkumar Mishra`, **Short name:** `Acharya Ji`
    - **Signing key:** *Create new*
+   - **Notification delegation:** keep it **on** (it is by default) so app notifications for
+     messages, calls and bookings appear as normal Android notifications.
 4. Download the zip. Inside you get:
    - `*.aab` – upload this to the Play Store
    - `*.apk` – install this on your own phone to test

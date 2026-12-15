@@ -38,3 +38,11 @@ services:
         sync: false
       - key: CLOUDFLARE_TURN_API_TOKEN
         sync: false
+      # WhatsApp alerts to Acharya ji (CallMeBot) – see Admin → Notifications
+      - key: CALLMEBOT_PHONE
+        sync: false
+      - key: CALLMEBOT_APIKEY
+        sync: false
+      # Public address used in WhatsApp links, e.g. https://acharyarajkumarmishra.com
+      - key: SITE_URL
+        sync: false

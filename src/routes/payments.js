@@ -1,6 +1,9 @@
 const express = require("express");
 const { toId, Bookings, Payments } = require("../models");
 const razorpay = require("../lib/razorpay");
+const whatsapp = require("../lib/whatsapp");
+const push = require("../lib/push");
+const { money, siteUrl } = require("../lib/helpers");
 
 const router = express.Router();
 
@@ -43,11 +46,18 @@ router.post("/order", async (req, res, next) => {
 });
 
 /** Marks a payment paid after Razorpay's signature was checked. Shared with the webhook. */
-async function markPaid(orderId, paymentId, signature) {
+async function markPaid(orderId, paymentId, signature, url = "") {
   const payment = await Payments.byOrder(orderId);
   if (!payment) return null;
-  await Payments.markPaid(orderId, paymentId, signature);
+  const changed = await Payments.markPaid(orderId, paymentId, signature);
   await Bookings.markPaid(payment.booking);
+  if (changed) {
+    const booking = await Bookings.get(payment.booking);
+    if (booking) {
+      whatsapp.notifyAdmin(whatsapp.paymentText(booking, payment.amount / 100, paymentId, url || siteUrl())).catch(() => {});
+      push.toAdmins({ kind: "payment", title: `✅ Payment received – ${money(payment.amount / 100)}`, body: `${booking.details.name} · ${booking.serviceName}`, url: `/admin/bookings/${booking._id}`, tag: `paid-${booking._id}` });
+    }
+  }
   return payment;
 }
 
@@ -63,7 +73,7 @@ router.post("/verify", async (req, res, next) => {
       await Payments.markFailed(orderId, req.user._id);
       return res.status(400).json({ ok: false, error: "Payment could not be verified. If money was deducted, contact us with your payment ID." });
     }
-    await markPaid(orderId, paymentId, signature);
+    await markPaid(orderId, paymentId, signature, siteUrl(req));
     req.flash("success", "Payment successful! Acharya ji's team will contact you to confirm your consultation time.");
     res.json({ ok: true, redirect: `/account/bookings/${payment.booking}` });
   } catch (e) {

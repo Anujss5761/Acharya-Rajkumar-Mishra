@@ -6,6 +6,10 @@
     <% if (!birthDone) { %>
       <div class="alert alert-info">Add your birth details to your profile so bookings are quicker. <a href="/account/profile">Add now →</a></div>
     <% } %>
+    <div class="card notify-card">
+      <div><h3>🔔 Notifications</h3><p class="muted small" data-push-status>Checking…</p><p class="muted small">Get Acharya ji's messages, calls and booking updates as pop-ups on this phone or computer – even when the app is closed.</p></div>
+      <div class="notify-actions"><button class="btn btn-primary btn-sm" type="button" data-push-toggle>Turn on notifications</button><button class="btn btn-outline btn-sm" type="button" data-push-test hidden>Send a test</button></div>
+    </div>
     <div class="card" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap">
       <div><h3>Book a new consultation</h3><p class="muted">Kundli, marriage, career, remedies and more.</p></div>
       <a class="btn btn-primary" href="/services">Choose a service</a>

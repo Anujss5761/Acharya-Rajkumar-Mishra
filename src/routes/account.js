@@ -4,6 +4,9 @@ const { requireUser } = require("../middleware/auth");
 const { toId, Users, Services, ConsultTypes, Bookings, Files, Payments } = require("../models");
 const { str, isPhone, isEmail, FORM_MODES } = require("../lib/helpers");
 const uploads = require("../lib/uploads");
+const whatsapp = require("../lib/whatsapp");
+const push = require("../lib/push");
+const { siteUrl, money } = require("../lib/helpers");
 
 const router = express.Router();
 router.use(requireUser);
@@ -191,6 +194,16 @@ router.post("/book/:slug", uploads.receive, async (req, res, next) => {
       preferredMode: form.preferredMode
     });
     for (const f of files) await Files.add(booking._id, f);
+
+    // Tell Acharya ji straight away (doesn't delay the client)
+    whatsapp.notifyAdmin(whatsapp.bookingText(booking, siteUrl(req))).catch(() => {});
+    push.toAdmins({
+      kind: "booking",
+      title: `🔱 New booking – ${booking.details.name}`,
+      body: `${booking.serviceName} · ${booking.price > 0 ? money(booking.price) + (needsPayment ? " · awaiting payment" : "") : "fee on request"}`,
+      url: `/admin/bookings/${booking._id}`,
+      tag: `booking-${booking._id}`
+    });
 
     if (form.saveBirth) await Users.saveBirth(req.user._id, form);
     if (form.phone) await Users.setPhoneIfEmpty(req.user._id, form.phone);

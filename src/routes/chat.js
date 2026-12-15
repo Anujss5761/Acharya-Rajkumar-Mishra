@@ -5,6 +5,8 @@ const { toId, Bookings, Chat, Files } = require("../models");
 const { canSend, canView, clientCanChat } = require("../lib/chat");
 const uploads = require("../lib/uploads");
 const turn = require("../lib/turn");
+const push = require("../lib/push");
+const { PushSubs } = require("../models");
 const { str } = require("../lib/helpers");
 
 const router = express.Router();
@@ -92,6 +94,50 @@ router.get("/api/ice", requireUser, async (req, res, next) => {
   try {
     res.set("Cache-Control", "no-store");
     res.json(await turn.iceServers());
+  } catch (e) {
+    next(e);
+  }
+});
+
+/* ---------- app notifications (web push) ---------- */
+router.get("/api/push/key", requireUser, (req, res) => res.json({ publicKey: push.publicKey() }));
+
+function validSub(s) {
+  return s && typeof s.endpoint === "string" && /^https:\/\//.test(s.endpoint) && s.endpoint.length < 1000 &&
+    s.keys && typeof s.keys.p256dh === "string" && typeof s.keys.auth === "string" && s.keys.p256dh.length < 200 && s.keys.auth.length < 100;
+}
+
+router.post("/api/push/subscribe", requireUser, async (req, res, next) => {
+  try {
+    const sub = req.body && req.body.subscription;
+    if (!validSub(sub)) return res.status(400).json({ ok: false, error: "Invalid subscription" });
+    await PushSubs.save(req.user._id, sub, req.get("user-agent") || "");
+    res.json({ ok: true });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post("/api/push/unsubscribe", requireUser, async (req, res, next) => {
+  try {
+    const endpoint = String((req.body && req.body.endpoint) || "");
+    if (endpoint) await PushSubs.remove(endpoint, req.user._id);
+    res.json({ ok: true });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post("/api/push/test", requireUser, async (req, res, next) => {
+  try {
+    const n = await push.toUser(req.user._id, {
+      kind: "update",
+      title: "🔔 Notifications are on",
+      body: req.user.role === "admin" ? "You'll be alerted about new bookings, payments and client messages." : "You'll get messages and calls from Acharya ji here.",
+      url: req.user.role === "admin" ? "/admin" : "/account",
+      tag: "test"
+    });
+    res.json({ ok: n > 0, sent: n });
   } catch (e) {
     next(e);
   }

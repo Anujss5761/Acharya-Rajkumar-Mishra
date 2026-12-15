@@ -1,7 +1,10 @@
 const express = require("express");
 const { requireAdmin } = require("../middleware/auth");
 const { toId, Users, Services, ConsultTypes, Bookings, Files, Payments, Messages, Reviews, BOOKING_STATUSES } = require("../models");
-const { str, slugify } = require("../lib/helpers");
+const { str, slugify, fmtDate, siteUrl } = require("../lib/helpers");
+const push = require("../lib/push");
+const whatsapp = require("../lib/whatsapp");
+const turn = require("../lib/turn");
 
 const router = express.Router();
 router.use(requireAdmin);
@@ -114,13 +117,27 @@ router.post("/bookings/:id", async (req, res, next) => {
     const booking = await Bookings.get(id);
     if (!booking) return next();
     const when = str(req.body.scheduledAt, 16);
+    const status = BOOKING_STATUSES.includes(req.body.status) ? req.body.status : booking.status;
+    // datetime-local is entered in India time
+    const scheduledAt = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when) ? new Date(`${when}:00+05:30`) : null;
     await Bookings.adminUpdate(id, {
-      status: BOOKING_STATUSES.includes(req.body.status) ? req.body.status : booking.status,
+      status,
       paymentStatus: ["unpaid", "paid", "not_required", "refunded"].includes(req.body.paymentStatus) ? req.body.paymentStatus : booking.paymentStatus,
-      // datetime-local is entered in India time
-      scheduledAt: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(when) ? new Date(`${when}:00+05:30`) : null,
+      scheduledAt,
       adminNotes: str(req.body.adminNotes, 3000)
     });
+    // Let the client know about changes that matter to them
+    const timeChanged = scheduledAt && (!booking.scheduledAt || new Date(booking.scheduledAt).getTime() !== scheduledAt.getTime());
+    const ownerId = booking.user && booking.user._id;
+    if (ownerId && (timeChanged || (status !== booking.status && ["confirmed", "completed", "cancelled"].includes(status)))) {
+      const title =
+        status === "cancelled" ? "Booking cancelled"
+        : status === "completed" ? "🙏 Consultation completed"
+        : timeChanged ? "📅 Consultation time fixed"
+        : "✅ Booking confirmed";
+      const body = status === "cancelled" || status === "completed" ? booking.serviceName : `${booking.serviceName}${scheduledAt ? " · " + fmtDate(scheduledAt, true) : ""}`;
+      push.toUser(ownerId, { kind: "update", title, body, url: `/account/bookings/${id}`, tag: `booking-${id}` });
+    }
     req.flash("success", "Booking updated.");
     res.redirect(`/admin/bookings/${id}`);
   } catch (e) {
@@ -303,6 +320,30 @@ router.post("/consult-types/:id/delete", async (req, res, next) => {
     await ConsultTypes.remove(id); // past bookings keep their own copy of names and prices
     req.flash("success", "Type removed.");
     res.redirect("/admin/consult-types");
+  } catch (e) {
+    next(e);
+  }
+});
+
+/* ---------- Notifications & integrations ---------- */
+router.get("/settings", async (req, res, next) => {
+  try {
+    res.render("admin/settings", {
+      title: "Notifications & settings",
+      waProvider: whatsapp.provider(),
+      turnProvider: turn.provider(),
+      devices: await require("../models").PushSubs.countForUser(req.user._id)
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post("/settings/whatsapp-test", async (req, res, next) => {
+  try {
+    const r = await whatsapp.notifyAdmin(`🔔 Test message from your website (${siteUrl(req)}). WhatsApp booking alerts are working.`);
+    req.flash(r.ok ? "success" : "error", r.ok ? "Test message sent – check Acharya ji's WhatsApp." : `WhatsApp test failed: ${r.error}`);
+    res.redirect("/admin/settings");
   } catch (e) {
     next(e);
   }

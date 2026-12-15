@@ -3,6 +3,7 @@
 <script src="<%= asset('/js/main.js') %>"></script>
 <script src="/socket.io/socket.io.js"></script>
 <script src="<%= asset('/js/realtime.js') %>"></script>
+<script src="<%= asset('/js/push.js') %>"></script>
 <% if (typeof scripts !== 'undefined') { scripts.forEach(function (s) { %><script src="<%= asset(s) %>"></script><% }) } %>
 </body>
 </html>

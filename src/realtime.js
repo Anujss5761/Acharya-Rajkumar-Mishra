@@ -7,7 +7,8 @@
 // Calls are 1:1 WebRTC between Acharya ji (admin) and the client. The server only relays the
 // connection setup ("signals"); audio and video flow directly (or via the TURN relay).
 const { Server } = require("socket.io");
-const { Users, Bookings, Chat, Calls, toId } = require("./models");
+const { Users, Bookings, Chat, Calls, PushSubs, toId } = require("./models");
+const push = require("./lib/push");
 const { canSend, canView, clientCanChat, ownerId, fmtDuration } = require("./lib/chat");
 
 const RING_MS = Number(process.env.CALL_RING_MS) || 45 * 1000;
@@ -26,9 +27,11 @@ async function publishMessage(booking, msg) {
   const alert = { bookingId: booking._id, preview: preview(msg), role: msg.role, name: booking.details.name, service: booking.serviceName };
   if (msg.role === "user") {
     io.to("admins").emit("alert:message", { ...alert, unread: await Chat.unreadForAdmin() });
+    push.toAdmins({ kind: "message", title: `💬 ${booking.details.name}`, body: alert.preview, url: `/admin/chats/${booking._id}`, tag: `chat-${booking._id}` });
   } else {
     const u = await Chat.unreadForUser(ownerId(booking));
     io.to(`user:${ownerId(booking)}`).emit("alert:message", { ...alert, name: "Acharya ji", unread: u.total, unreadBooking: u.byBooking[booking._id] || 0 });
+    push.toUser(ownerId(booking), { kind: "message", title: "💬 Acharya ji", body: alert.preview, url: `/account/bookings/${booking._id}/chat`, tag: `chat-${booking._id}` });
   }
 }
 
@@ -37,6 +40,10 @@ async function systemMessage(bookingId, body) {
   if (!booking) return;
   const msg = await Chat.add({ bookingId, role: "system", body });
   if (io) io.to(`booking:${bookingId}`).emit("chat:message", msg);
+}
+
+function incomingPayload(c) {
+  return { callId: c.id, kind: c.kind, bookingId: c.bookingId, from: "Acharya Rajkumar Mishra", service: c.service || "" };
 }
 
 function sameOrigin(req) {
@@ -74,6 +81,10 @@ function attach(httpServer, { sessionMiddleware }) {
     const me = socket.data.user;
     socket.join(`user:${me._id}`);
     if (me.role === "admin") socket.join("admins");
+    // Opened the app from a call notification? Ring here too.
+    for (const c of calls.values()) {
+      if (c.userId === me._id && !c.userSocket) socket.emit("call:incoming", incomingPayload(c));
+    }
 
     // simple flood protection: 15 messages per 10 seconds
     let bucket = { at: Date.now(), n: 0 };
@@ -140,19 +151,30 @@ function attach(httpServer, { sessionMiddleware }) {
       for (const c of calls.values()) {
         if (c.userId === clientId || c.adminSocket === socket.id) return ack({ ok: false, error: "There is already a call in progress." });
       }
-      const online = await io.in(`user:${clientId}`).fetchSockets();
-      if (!online.length) {
+      const online = (await io.in(`user:${clientId}`).fetchSockets()).length > 0;
+      const devices = online ? 0 : await PushSubs.countForUser(clientId);
+      if (!online && !devices) {
         const id = await Calls.create({ bookingId: b._id, kind: type, startedBy: me._id });
         await Calls.finish(id, "missed");
         await systemMessage(b._id, `Missed ${type} call – ${b.details.name} was not online`);
-        return ack({ ok: false, error: `${b.details.name} is not online right now. Send a chat message to fix a time.` });
+        push.toUser(clientId, { kind: "update", title: "📞 Missed call from Acharya ji", body: "Open the chat to reply.", url: `/account/bookings/${b._id}/chat`, tag: `missed-${b._id}` });
+        return ack({ ok: false, error: `${b.details.name} is not online and has not turned on notifications. Send a chat message to fix a time.` });
       }
       const id = await Calls.create({ bookingId: b._id, kind: type, startedBy: me._id });
-      const call = { id, bookingId: b._id, kind: type, adminId: me._id, adminSocket: socket.id, userId: clientId, userSocket: null, answeredAt: null };
+      const call = { id, bookingId: b._id, kind: type, service: b.serviceName, adminId: me._id, adminSocket: socket.id, userId: clientId, userSocket: null, answeredAt: null };
       call.timer = setTimeout(() => endCall(id, "missed"), RING_MS);
       calls.set(id, call);
-      io.to(`user:${clientId}`).emit("call:incoming", { callId: id, kind: type, bookingId: b._id, from: "Acharya Rajkumar Mishra", service: b.serviceName });
-      ack({ ok: true, callId: id, name: b.details.name });
+      io.to(`user:${clientId}`).emit("call:incoming", incomingPayload(call));
+      // Also ring through a notification, so it reaches a closed app or a phone in a pocket.
+      push.toUser(clientId, {
+        kind: "call",
+        title: `📞 Acharya ji is calling`,
+        body: `${type === "video" ? "Video" : "Voice"} call · tap to answer`,
+        url: `/account/bookings/${b._id}/chat`,
+        tag: `call-${id}`,
+        requireInteraction: true
+      });
+      ack({ ok: true, callId: id, name: b.details.name, viaNotification: !online });
     }));
 
     socket.on("call:accept", safe(async ({ callId }, ack) => {
@@ -219,6 +241,9 @@ async function endCall(id, status) {
     : status === "declined" ? `${label} declined`
     : `Missed ${label.toLowerCase()}`;
   await systemMessage(c.bookingId, text);
+  if (status === "missed" || status === "cancelled") {
+    push.toUser(c.userId, { kind: "update", title: "📞 Missed call from Acharya ji", body: "Open the chat to reply.", url: `/account/bookings/${c.bookingId}/chat`, tag: `call-${id}` });
+  }
 }
 
 function _reset() {
