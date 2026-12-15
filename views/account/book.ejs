@@ -1,0 +1,41 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div class="wrap"><h1>Book: <%= service.name %></h1><p><%= service.summary %> · <b style="color:var(--gold-l)"><%= service.price > 0 ? money(service.price) : 'Fee on request' %></b></p></div></div>
+<section style="padding-top:36px">
+  <form class="narrow card form" method="post" action="/account/book/<%= service.slug %>" novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <%- include('../partials/errors') %>
+    <fieldset>
+      <legend>Who is the consultation for?</legend>
+      <label>Full name<input name="name" value="<%= form.name || '' %>" required maxlength="80"></label>
+      <div class="two">
+        <label>Phone / WhatsApp<input type="tel" name="phone" value="<%= form.phone || '' %>" required maxlength="20"></label>
+        <label>Email<input type="email" name="email" value="<%= form.email || '' %>" maxlength="120"></label>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>Birth details</legend>
+      <div class="three">
+        <label>Date of birth<input type="date" name="dob" value="<%= form.dob || '' %>" required></label>
+        <label>Time of birth <span class="hint">As exact as possible</span><input type="time" name="tob" value="<%= form.tob || '' %>"></label>
+        <label>Gender
+          <select name="gender"><option value="">Select</option><% ['Male','Female','Other'].forEach(function (g) { %><option <%= form.gender === g ? 'selected' : '' %>><%= g %></option><% }) %></select>
+        </label>
+      </div>
+      <label>Place of birth <span class="hint">City, state</span><input name="pob" value="<%= form.pob || '' %>" required maxlength="120"></label>
+      <label class="check"><input type="checkbox" name="saveBirth" <%= form.saveBirth ? 'checked' : '' %>> Save these birth details to my profile</label>
+    </fieldset>
+    <fieldset>
+      <legend>Your consultation</legend>
+      <div class="two">
+        <label>Preferred date <span class="hint">Optional</span><input type="date" name="preferredDate" value="<%= form.preferredDate || '' %>"></label>
+        <label>How would you like to talk?
+          <select name="preferredMode"><% Object.keys(MODE_LABELS).forEach(function (m) { %><option value="<%= m %>" <%= form.preferredMode === m ? 'selected' : '' %>><%= MODE_LABELS[m] %></option><% }) %></select>
+        </label>
+      </div>
+      <label>Your question or concern <span class="hint">Optional</span><textarea name="concern" maxlength="1500"><%= form.concern || '' %></textarea></label>
+    </fieldset>
+    <button class="btn btn-primary" type="submit"><%= service.price > 0 ? 'Continue to payment · ' + money(service.price) : 'Send booking request' %></button>
+    <% if (!(service.price > 0)) { %><p class="muted small">The fee for this service is shared when the team calls you.</p><% } %>
+  </form>
+</section>
+<%- include('../partials/foot') %>

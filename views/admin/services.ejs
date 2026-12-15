@@ -1,0 +1,22 @@
+<%- include('../partials/admin-head', { actions: '<a class="btn btn-primary btn-sm" href="/admin/services/new">+ Add service</a>' }) %>
+<p class="muted" style="margin-bottom:14px">A fee of ₹0 shows “Fee on request” – people can book without paying online.</p>
+<div class="table-wrap">
+  <table>
+    <thead><tr><th></th><th>Service</th><th>Fee</th><th>Duration</th><th>On website</th><th>Featured</th><th>Order</th><th></th></tr></thead>
+    <tbody>
+    <% services.forEach(function (s) { %>
+      <tr>
+        <td style="font-size:22px"><%= s.icon %></td>
+        <td><a href="/admin/services/<%= s._id %>"><%= s.name %></a><div class="muted small">/services/<%= s.slug %></div></td>
+        <td><%= s.price > 0 ? money(s.price) : 'On request' %></td>
+        <td><%= s.durationMins ? s.durationMins + ' min' : '—' %></td>
+        <td><%= s.active ? 'Yes' : 'Hidden' %></td>
+        <td><%= s.featured ? '★' : '' %></td>
+        <td><%= s.sortOrder %></td>
+        <td><a class="btn btn-outline btn-sm" href="/admin/services/<%= s._id %>">Edit</a></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+</div>
+<%- include('../partials/admin-foot') %>

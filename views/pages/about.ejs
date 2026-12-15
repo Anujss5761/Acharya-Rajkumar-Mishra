@@ -1,0 +1,32 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div class="wrap"><h1>About Acharya Rajkumar Mishra</h1><p>Vedic astrologer, career guide and spiritual consultant – practising since <%= site.since %>.</p></div></div>
+<section>
+  <div class="wrap split">
+    <img src="/images/acharya.png" alt="Acharya Rajkumar Mishra">
+    <div>
+      <h2>Guidance that is calm, honest and personal</h2>
+      <p>Acharya Rajkumar Mishra has practised Vedic astrology since <%= site.since %>, offering consultations on kundli analysis, marriage, career, business, family matters and remedies.</p>
+      <p>His approach is practical: the goal is not only prediction, but helping people make wiser and calmer decisions. Every consultation draws on your birth chart, planetary positions and dasha, combined with a clear understanding of your situation.</p>
+      <ul class="ticks">
+        <li>Students and job seekers – career direction and timing</li>
+        <li>Business owners – decisions, partnerships and growth</li>
+        <li>Families – marriage, matching and children</li>
+        <li>Anyone facing doshas or difficult periods – remedies</li>
+      </ul>
+      <a class="btn btn-primary" href="/services">Book a consultation</a>
+    </div>
+  </div>
+</section>
+<section style="background:#fff">
+  <div class="narrow">
+    <div class="head center"><h2>Frequently asked questions</h2></div>
+    <% [['How does a consultation work?','You choose a service and share your birth details. After booking, Acharya ji\'s team calls you to fix a time. The consultation happens by phone, WhatsApp, video or in person.'],
+        ['What details do I need?','Full name, date of birth, time of birth (as exact as possible), place of birth and the main question you want guidance on.'],
+        ['How long is a consultation?','Most consultations take 45–90 minutes depending on the service and your questions.'],
+        ['Will remedies be suggested?','Yes. Where your chart calls for it, practical remedies – mantras, rituals, gemstones or lifestyle suggestions – are discussed.'],
+        ['Is my information private?','Yes. Your birth details and questions are only seen by Acharya ji and his team.']].forEach(function (f) { %>
+      <details class="card" style="margin-bottom:12px;padding:18px 22px"><summary style="cursor:pointer;font-weight:600"><%= f[0] %></summary><p class="muted" style="margin-top:10px"><%= f[1] %></p></details>
+    <% }) %>
+  </div>
+</section>
+<%- include('../partials/foot') %>

@@ -1,0 +1,51 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div class="wrap"><h1>Bookings &amp; payments</h1><p>Every consultation you've booked and every payment you've made.</p></div></div>
+<div class="wrap acct">
+  <%- include('../partials/acct-nav') %>
+  <div class="stack-gap">
+    <div>
+      <h3 style="margin-bottom:12px">Bookings</h3>
+      <div class="table-wrap">
+        <% if (bookings.length) { %>
+        <table>
+          <thead><tr><th>Service</th><th>Booked on</th><th>Scheduled</th><th>Fee</th><th>Status</th><th>Payment</th></tr></thead>
+          <tbody>
+          <% bookings.forEach(function (b) { %>
+            <tr>
+              <td><a href="/account/bookings/<%= b._id %>"><%= b.serviceName %></a></td>
+              <td><%= fmtDate(b.createdAt) %></td>
+              <td><%= b.scheduledAt ? fmtDate(b.scheduledAt, true) : '—' %></td>
+              <td><%= b.price > 0 ? money(b.price) : 'On request' %></td>
+              <td><%- include('../partials/badge', { v: b.status }) %></td>
+              <td><%- include('../partials/badge', { v: b.paymentStatus }) %></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+        <% } else { %><p class="empty">No bookings yet. <a href="/services">Book a consultation</a></p><% } %>
+      </div>
+    </div>
+    <div>
+      <h3 style="margin-bottom:12px">Payment history</h3>
+      <div class="table-wrap">
+        <% if (payments.length) { %>
+        <table>
+          <thead><tr><th>Date</th><th>For</th><th>Amount</th><th>Status</th><th>Payment ID</th></tr></thead>
+          <tbody>
+          <% payments.forEach(function (p) { %>
+            <tr>
+              <td><%= fmtDate(p.paidAt || p.createdAt, true) %></td>
+              <td><%= p.booking ? p.booking.serviceName : '—' %></td>
+              <td><%= money(p.amount / 100) %></td>
+              <td><%- include('../partials/badge', { v: p.status }) %></td>
+              <td class="small"><%= p.paymentId || '—' %></td>
+            </tr>
+          <% }) %>
+          </tbody>
+        </table>
+        <% } else { %><p class="empty">No payments yet.</p><% } %>
+      </div>
+    </div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

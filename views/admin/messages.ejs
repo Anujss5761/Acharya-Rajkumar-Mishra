@@ -1,0 +1,35 @@
+<%- include('../partials/admin-head') %>
+<div class="chips">
+  <a class="chip <%= !status ? 'on' : '' %>" href="/admin/messages">All</a>
+  <% ['new','read','replied'].forEach(function (s) { %><a class="chip <%= status === s ? 'on' : '' %>" href="/admin/messages?status=<%= s %>"><%= STATUS_LABELS[s] %></a><% }) %>
+</div>
+<div class="table-wrap">
+  <% if (messages.length) { %>
+  <table>
+    <thead><tr><th>From</th><th>Message</th><th>Received</th><th>Status</th><th></th></tr></thead>
+    <tbody>
+    <% messages.forEach(function (m) { %>
+      <tr>
+        <td><b><%= m.name %></b><div class="small"><%= m.email %></div><div class="small"><%= m.phone %></div></td>
+        <td><div class="muted small"><%= m.topic %></div><div class="msg-text"><%= m.message %></div></td>
+        <td class="small"><%= fmtDate(m.createdAt, true) %></td>
+        <td><%- include('../partials/badge', { v: m.status }) %></td>
+        <td>
+          <form class="inline-form" method="post" action="/admin/messages/<%= m._id %>">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="back" value="<%= status %>">
+            <select name="status"><% ['new','read','replied'].forEach(function (s) { %><option value="<%= s %>" <%= m.status === s ? 'selected' : '' %>><%= STATUS_LABELS[s] %></option><% }) %></select>
+            <button class="btn btn-outline btn-sm" type="submit">Set</button>
+          </form>
+          <form class="inline-form" method="post" action="/admin/messages/<%= m._id %>" data-confirm="Delete this message?" style="margin-top:6px">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>"><input type="hidden" name="action" value="delete">
+            <button class="btn btn-danger btn-sm" type="submit">Delete</button>
+          </form>
+        </td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <% } else { %><p class="empty">No messages.</p><% } %>
+</div>
+<%- include('../partials/pager') %>
+<%- include('../partials/admin-foot') %>

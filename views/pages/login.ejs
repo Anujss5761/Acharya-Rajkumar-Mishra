@@ -1,0 +1,13 @@
+<%- include('../partials/head') %>
+<div class="auth">
+  <form class="card form" method="post" action="/login">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div><h1>Welcome back</h1><p class="muted">Log in to book consultations and see your bookings.</p></div>
+    <%- include('../partials/errors') %>
+    <label>Email<input type="email" name="email" value="<%= form.email || '' %>" required autocomplete="email"></label>
+    <label>Password<input type="password" name="password" required autocomplete="current-password"></label>
+    <button class="btn btn-primary btn-block" type="submit">Log in</button>
+    <p class="muted small center">New here? <a href="/register">Create an account</a></p>
+  </form>
+</div>
+<%- include('../partials/foot') %>

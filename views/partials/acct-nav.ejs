@@ -1,0 +1,6 @@
+<nav class="acct-nav" aria-label="Account">
+  <a href="/account" class="<%= path === '/account' || path === '/account/' ? 'on' : '' %>">Overview</a>
+  <a href="/account/bookings" class="<%= path.indexOf('/account/bookings') === 0 ? 'on' : '' %>">Bookings &amp; payments</a>
+  <a href="/account/profile" class="<%= path === '/account/profile' ? 'on' : '' %>">Profile &amp; birth details</a>
+  <a href="/services">Book a consultation</a>
+</nav>

@@ -1,0 +1,27 @@
+<%- include('../partials/admin-head') %>
+<form class="filters" method="get">
+  <input type="search" name="q" value="<%= search %>" placeholder="Search name, email, phone">
+  <button class="btn btn-outline btn-sm" type="submit">Search</button>
+</form>
+<div class="table-wrap">
+  <% if (users.length) { %>
+  <table>
+    <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Role</th><th>Status</th></tr></thead>
+    <tbody>
+    <% users.forEach(function (u) { %>
+      <tr>
+        <td><a href="/admin/users/<%= u._id %>"><%= u.name %></a></td>
+        <td><%= u.email %></td>
+        <td><%= u.phone || '—' %></td>
+        <td><%= fmtDate(u.createdAt) %></td>
+        <td><%= u.role === 'admin' ? 'Admin' : 'User' %></td>
+        <td><%= u.active ? 'Active' : 'Blocked' %></td>
+      </tr>
+    <% }) %>
+    </tbody>
+  </table>
+  <% } else { %><p class="empty">No users found.</p><% } %>
+</div>
+<p class="muted small" style="margin-top:10px"><%= total %> user(s)</p>
+<%- include('../partials/pager') %>
+<%- include('../partials/admin-foot') %>

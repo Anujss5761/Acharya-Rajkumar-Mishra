@@ -1,0 +1,7 @@
+<% if (pages > 1) { var qs = function (n) { var u = new URLSearchParams(query); u.set('page', n); return '?' + u.toString(); }; %>
+<nav class="pager" aria-label="Pages">
+  <% if (p > 1) { %><a class="btn btn-outline btn-sm" href="<%= qs(p - 1) %>">← Previous</a><% } %>
+  <span class="muted small" style="align-self:center">Page <%= p %> of <%= pages %></span>
+  <% if (p < pages) { %><a class="btn btn-outline btn-sm" href="<%= qs(p + 1) %>">Next →</a><% } %>
+</nav>
+<% } %>
